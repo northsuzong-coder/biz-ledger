@@ -1,11 +1,11 @@
-const CACHE_NAME = 'jinnuoxiang-ledger-v2';
+const CACHE_NAME = 'jinnuoxiang-v3.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
-  './manifest.json',
-  './icon-192.png',
+  './styles.css?v=3.0',
+  './app.js?v=3.0',
+  './manifest.json?v=3.0',
+  './icon-192.png?v=3.0',
   './icon-512.png'
 ];
 
@@ -28,10 +28,12 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return res;
       })
       .catch(() => caches.match(event.request))

@@ -1,8 +1,8 @@
 {
-  "name": "锦糯香 · 企业记账",
+  "name": "锦糯香",
   "short_name": "锦糯香",
-  "description": "锦糯香小微企业记账本，苹果极简风格，支持多账户余额、往来应收应付、发票备注、月度报表与Excel导出",
-  "start_url": "./index.html",
+  "description": "锦糯香企业记账与包粽子产量记录",
+  "start_url": "./index.html?v=3.0",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
@@ -10,13 +10,13 @@
   "theme_color": "#f5f5f7",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "./icon-192.png?v=3.0",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "./icon-512.png",
+      "src": "./icon-512.png?v=3.0",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
