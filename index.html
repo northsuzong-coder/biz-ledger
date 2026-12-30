@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>商账通 · 企业记账</title>
-  <meta name="description" content="轻量级小微企业记账本，支持多账户、往来应收应付、发票记录、月度报表与Excel导出" />
-  <meta name="theme-color" content="#1e3a5f" />
+  <title>锦糯香 · 企业记账</title>
+  <meta name="description" content="锦糯香企业记账与包粽子产量记录，苹果极简风格，支持多账户、往来应收应付、包粽子统计、月度报表与Excel导出" />
+  <meta name="theme-color" content="#f5f5f7" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="商账通" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="锦糯香" />
   <meta name="format-detection" content="telephone=no" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
@@ -17,18 +17,18 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- 顶部栏 -->
+    <!-- 顶部毛玻璃导航栏 -->
     <header class="top-bar">
       <div class="top-bar-left">
-        <div class="brand-badge">账</div>
-        <div>
-          <h1 id="companyNameTitle" class="company-title">我的企业账本</h1>
-          <div id="topSubtitle" class="top-subtitle">小微企业经营记账</div>
+        <img src="./icon-192.png" alt="锦糯香" class="brand-logo" />
+        <div class="brand-text">
+          <h1 id="companyNameTitle" class="company-title">锦糯香</h1>
+          <div id="topSubtitle" class="top-subtitle">企业经营账本</div>
         </div>
       </div>
       <div class="top-bar-right">
         <button id="togglePrivacyBtn" class="icon-btn" title="显示/隐藏金额" aria-label="显示或隐藏金额">
-          <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="eyeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
             <circle cx="12" cy="12" r="3"></circle>
           </svg>
@@ -38,6 +38,9 @@
           <input id="globalMonthInput" type="month" class="month-input" aria-label="选择月份" />
           <button id="nextMonthBtn" class="month-arrow" aria-label="下个月">›</button>
         </div>
+        <button id="openSettingsBtn" class="icon-btn" title="设置与备份" aria-label="设置与备份">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </header>
 
@@ -47,18 +50,18 @@
       <section id="view-dashboard" class="view active">
         <div class="hero-card">
           <div class="hero-top">
-            <span class="hero-label">资金总余额 (元)</span>
+            <span class="hero-label">资金总余额</span>
             <span id="dashboardMonthBadge" class="month-pill">2026年12月</span>
           </div>
           <div id="totalBalanceVal" class="hero-amount">¥0.00</div>
           <div class="hero-metrics">
             <div class="hero-metric">
               <span class="metric-label">本月收入</span>
-              <span id="monthIncomeVal" class="metric-value income-light">¥0.00</span>
+              <span id="monthIncomeVal" class="metric-value amount-income">¥0.00</span>
             </div>
             <div class="hero-metric">
               <span class="metric-label">本月支出</span>
-              <span id="monthExpenseVal" class="metric-value expense-light">¥0.00</span>
+              <span id="monthExpenseVal" class="metric-value amount-expense">¥0.00</span>
             </div>
             <div class="hero-metric">
               <span class="metric-label">本月结余</span>
@@ -67,20 +70,29 @@
           </div>
         </div>
 
+        <!-- 今日/本月包粽子快捷概览 -->
+        <div class="zongzi-banner" data-jump="production">
+          <div class="zongzi-banner-left">
+            <div class="zongzi-banner-title">包粽子产量</div>
+            <div id="dashZongziSub" class="zongzi-banner-sub">今日 0 个 · 本月累计 0 个</div>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="dashAddZongziBtn">+ 记产量</button>
+        </div>
+
         <!-- 应收应付快捷提醒 -->
         <div class="quick-grid">
-          <div class="stat-card ar-card" data-jump="contacts" data-subtab="ar">
+          <div class="stat-card" data-jump="contacts" data-subtab="ar">
             <div class="stat-card-header">
               <span class="dot dot-ar"></span>
-              <span>待收款 (应收)</span>
+              <span>待收款 · 应收</span>
             </div>
             <div id="dashPendingAr" class="stat-card-amount">¥0.00</div>
             <div id="dashPendingArCount" class="stat-card-sub">0 笔待核销</div>
           </div>
-          <div class="stat-card ap-card" data-jump="contacts" data-subtab="ap">
+          <div class="stat-card" data-jump="contacts" data-subtab="ap">
             <div class="stat-card-header">
               <span class="dot dot-ap"></span>
-              <span>待付款 (应付)</span>
+              <span>待付款 · 应付</span>
             </div>
             <div id="dashPendingAp" class="stat-card-amount">¥0.00</div>
             <div id="dashPendingApCount" class="stat-card-sub">0 笔待核销</div>
@@ -90,14 +102,14 @@
         <!-- 账户余额 -->
         <div class="section-header">
           <h2>资金账户</h2>
-          <button class="text-btn" id="dashManageAccountsBtn">管理账户</button>
+          <button class="text-btn" id="dashManageAccountsBtn">管理</button>
         </div>
         <div id="dashboardAccountsList" class="accounts-scroll"></div>
 
         <!-- 最近流水 -->
         <div class="section-header">
           <h2>最近流水</h2>
-          <button class="text-btn" data-jump="ledger">查看全部</button>
+          <button class="text-btn" data-jump="ledger">全部</button>
         </div>
         <div id="dashboardRecentList" class="card-list"></div>
       </section>
@@ -105,7 +117,7 @@
       <!-- 2. 流水页 -->
       <section id="view-ledger" class="view">
         <div class="filter-bar">
-          <input id="ledgerSearch" type="search" class="search-input" placeholder="搜索备注、往来单位、分类、发票号..." />
+          <input id="ledgerSearch" type="search" class="search-input" placeholder="搜索备注、往来单位、分类、发票号" />
           <div class="filter-row">
             <select id="ledgerTypeFilter" class="select-pill" aria-label="筛选类型">
               <option value="all">全部类型</option>
@@ -128,11 +140,55 @@
         <div id="ledgerList" class="ledger-groups"></div>
       </section>
 
-      <!-- 3. 往来与应收应付页 -->
+      <!-- 3. 包粽子产量页 -->
+      <section id="view-production" class="view">
+        <div class="hero-card" style="padding:18px 20px;">
+          <div class="hero-top">
+            <span class="hero-label">本月包粽子总产量 (个)</span>
+            <button type="button" id="addProductionBtn" class="btn btn-primary btn-sm">+ 记包粽子</button>
+          </div>
+          <div id="prodMonthTotal" class="hero-amount" style="margin-bottom:14px;">0 个</div>
+          <div class="hero-metrics">
+            <div class="hero-metric">
+              <span class="metric-label">今日产量</span>
+              <span id="prodTodayTotal" class="metric-value amount-income">0 个</span>
+            </div>
+            <div class="hero-metric">
+              <span class="metric-label">包粽人数</span>
+              <span id="prodWorkerCount" class="metric-value">0 人</span>
+            </div>
+            <div class="hero-metric">
+              <span class="metric-label">涵盖口味</span>
+              <span id="prodFlavorCount" class="metric-value">0 种</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="segment-control">
+          <button class="segment-btn active" data-prod-tab="daily">每日明细</button>
+          <button class="segment-btn" data-prod-tab="byWorker">按人统计</button>
+          <button class="segment-btn" data-prod-tab="byFlavor">按口味统计</button>
+        </div>
+
+        <div id="prodFilterRow" class="filter-bar" style="padding:10px 12px;">
+          <div class="filter-row" style="grid-template-columns:1fr 1fr;">
+            <select id="prodWorkerFilter" class="select-pill" aria-label="筛选包粽人">
+              <option value="all">全部人员</option>
+            </select>
+            <select id="prodFlavorFilter" class="select-pill" aria-label="筛选口味">
+              <option value="all">全部口味</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="productionContent"></div>
+      </section>
+
+      <!-- 4. 往来与应收应付页 -->
       <section id="view-contacts" class="view">
         <div class="segment-control">
-          <button class="segment-btn active" data-contact-tab="ar">应收账款</button>
-          <button class="segment-btn" data-contact-tab="ap">应付账款</button>
+          <button class="segment-btn active" data-contact-tab="ar">应收</button>
+          <button class="segment-btn" data-contact-tab="ap">应付</button>
           <button class="segment-btn" data-contact-tab="settled">已核销</button>
           <button class="segment-btn" data-contact-tab="directory">往来单位</button>
         </div>
@@ -140,7 +196,7 @@
         <div id="contactsContent"></div>
       </section>
 
-      <!-- 4. 报表页 -->
+      <!-- 5. 报表页 -->
       <section id="view-reports" class="view">
         <div class="segment-control">
           <button class="segment-btn active" data-report-mode="month">月度报表</button>
@@ -148,7 +204,7 @@
         </div>
         <div id="reportOverviewCard" class="report-card"></div>
         <div class="report-card">
-          <div class="report-card-title" id="trendChartTitle">近6个月收支趋势</div>
+          <div class="report-card-title" id="trendChartTitle">近 6 个月收支趋势</div>
           <div id="trendChartContainer" class="chart-box"></div>
         </div>
         <div class="report-card">
@@ -165,7 +221,7 @@
         </div>
       </section>
 
-      <!-- 5. 设置与数据页 -->
+      <!-- 6. 设置与数据页 -->
       <section id="view-settings" class="view">
         <div class="settings-card">
           <div class="settings-title">企业信息</div>
@@ -177,84 +233,93 @@
 
         <div class="settings-card">
           <div class="settings-header-row">
-            <div class="settings-title">资金账户管理</div>
-            <button id="addAccountBtn" class="btn btn-outline btn-sm">+ 新增账户</button>
+            <div class="settings-title">资金账户（可设现有期初余额）</div>
+            <button id="addAccountBtn" class="btn btn-outline btn-sm">+ 新增</button>
           </div>
           <div id="settingsAccountsList" class="settings-list"></div>
         </div>
 
         <div class="settings-card">
           <div class="settings-header-row">
-            <div class="settings-title">收支分类管理</div>
-            <button id="addCategoryBtn" class="btn btn-outline btn-sm">+ 新增分类</button>
+            <div class="settings-title">粽子口味管理</div>
+            <button id="addFlavorBtn" class="btn btn-outline btn-sm">+ 新增口味</button>
+          </div>
+          <div id="settingsFlavorsList" class="tag-wrap"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-header-row">
+            <div class="settings-title">收支分类</div>
+            <button id="addCategoryBtn" class="btn btn-outline btn-sm">+ 新增</button>
           </div>
           <div id="settingsCategoriesList" class="tag-wrap"></div>
         </div>
 
         <div class="settings-card">
           <div class="settings-title">导出 Excel 与数据备份</div>
-          <p class="settings-desc">所有数据均保存在当前手机浏览器本地，建议定期导出备份或保存 Excel 报表。</p>
+          <p class="settings-desc">所有账目与产量记录均保存在本机浏览器。建议每月导出一次 JSON 备份发到微信保存。</p>
           <div class="action-grid">
-            <button id="exportLedgerCsvBtn" class="btn btn-primary">导出流水 Excel (CSV)</button>
-            <button id="exportArApCsvBtn" class="btn btn-outline">导出应收应付 (CSV)</button>
+            <button id="exportLedgerCsvBtn" class="btn btn-primary">导出流水 Excel</button>
+            <button id="exportProductionCsvBtn" class="btn btn-primary">导出包粽子 Excel</button>
+            <button id="exportArApCsvBtn" class="btn btn-outline">导出应收应付</button>
             <button id="exportJsonBtn" class="btn btn-outline">备份全部数据 (JSON)</button>
-            <label class="btn btn-outline file-btn">
-              恢复数据 (导入JSON)
+            <label class="btn btn-outline file-btn" style="grid-column:1 / -1;">
+              从备份恢复数据 (导入 JSON)
               <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
             </label>
           </div>
         </div>
 
         <div class="settings-card">
-          <div class="settings-title">其他操作</div>
+          <div class="settings-title">更多</div>
           <div class="action-grid">
-            <button id="loadDemoDataBtn" class="btn btn-outline">载入示例账目体验</button>
+            <button id="loadDemoDataBtn" class="btn btn-outline">载入锦糯香示例数据</button>
             <button id="clearAllDataBtn" class="btn btn-danger-outline">清空全部数据</button>
           </div>
           <div class="pwa-tip">
-            <strong>手机保存到桌面提示：</strong><br />
-            • iPhone Safari：点击底部「分享」图标 →「添加到主屏幕」<br />
-            • 安卓浏览器：点击右上角菜单「⋮」→「添加到主屏幕 / 安装应用」
+            <strong>添加到手机桌面</strong><br />
+            iPhone Safari：点击底部「分享」→「添加到主屏幕」<br />
+            安卓浏览器：点击右上角菜单 →「添加到主屏幕 / 安装应用」
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 底部导航 -->
+    <!-- 底部毛玻璃导航 -->
     <nav class="bottom-nav">
       <button class="nav-item active" data-tab="dashboard">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
         <span>总览</span>
       </button>
       <button class="nav-item" data-tab="ledger">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
         <span>流水</span>
       </button>
       <div class="nav-fab-slot">
         <button id="openAddModalBtn" class="nav-fab" aria-label="记一笔">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
         </button>
       </div>
+      <button class="nav-item" data-tab="production">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L3 18a2 2 0 0 0 1.7 3h14.6a2 2 0 0 0 1.7-3L12 3z"/><path d="M8.5 14.5h7"/><path d="M12 10v9"/></svg>
+        <span>包粽子</span>
+      </button>
       <button class="nav-item" data-tab="contacts">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>往来</span>
       </button>
       <button class="nav-item" data-tab="reports">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         <span>报表</span>
-      </button>
-      <button class="nav-item" data-tab="settings">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>设置</span>
       </button>
     </nav>
   </div>
 
-  <!-- 记一笔 底部抽屉弹窗 -->
+  <!-- 记一笔（账目）弹窗 -->
   <div id="entryModal" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="modal-header">
-        <h3 id="entryModalTitle">记一笔</h3>
+        <h3 id="entryModalTitle">记一笔账</h3>
         <button class="close-btn" data-close-modal="entryModal">✕</button>
       </div>
       <form id="entryForm" class="modal-body">
@@ -290,8 +355,8 @@
             <select id="entryToAccount"></select>
           </div>
           <div class="form-field" id="fieldContact">
-            <label for="entryContact">往来单位 (客户/供应商)</label>
-            <input id="entryContact" type="text" list="contactsDatalist" placeholder="可选，输入或选择" />
+            <label for="entryContact">往来单位</label>
+            <input id="entryContact" type="text" list="contactsDatalist" placeholder="客户或供应商（可选）" />
             <datalist id="contactsDatalist"></datalist>
           </div>
           <div class="form-field hidden" id="fieldDueDate">
@@ -308,18 +373,64 @@
           </div>
           <div class="form-field" id="fieldInvoiceNo">
             <label for="entryInvoiceNo">发票/凭证号</label>
-            <input id="entryInvoiceNo" type="text" placeholder="可选，如 INV-202601" />
+            <input id="entryInvoiceNo" type="text" placeholder="可选" />
           </div>
         </div>
 
         <div class="form-field">
           <label for="entryNote">备注说明</label>
-          <input id="entryNote" type="text" placeholder="例如：12月货款、办公采购、房租水电..." />
+          <input id="entryNote" type="text" placeholder="如：粽叶采购、门店团购款、房租..." />
         </div>
 
         <div class="modal-actions">
           <button type="button" id="deleteEntryBtn" class="btn btn-danger-outline hidden">删除</button>
           <button type="submit" class="btn btn-primary flex-1">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 记包粽子弹窗 -->
+  <div id="productionModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="prodModalTitle">记录包粽子</h3>
+        <button class="close-btn" data-close-modal="productionModal">✕</button>
+      </div>
+      <form id="productionForm" class="modal-body">
+        <input type="hidden" id="prodId" />
+
+        <div class="amount-input-box">
+          <input id="prodQuantity" type="number" step="1" min="1" inputmode="numeric" placeholder="输入包了多少个" required />
+          <span class="unit-sign">个</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="prodDate">日期</label>
+            <input id="prodDate" type="date" required />
+          </div>
+          <div class="form-field">
+            <label for="prodFlavor">粽子口味</label>
+            <select id="prodFlavor" required></select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="prodWorker">包粽人（输入姓名或点下方快捷选择）</label>
+          <input id="prodWorker" type="text" list="workersDatalist" placeholder="如：张阿姨、李师傅" required />
+          <datalist id="workersDatalist"></datalist>
+          <div id="quickWorkersChips" class="quick-chips"></div>
+        </div>
+
+        <div class="form-field">
+          <label for="prodNote">备注（可选，如规格/克重/礼盒）</label>
+          <input id="prodNote" type="text" placeholder="例如：180g大肉粽、真空装" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="deleteProdBtn" class="btn btn-danger-outline hidden">删除</button>
+          <button type="submit" class="btn btn-primary flex-1">保存产量</button>
         </div>
       </form>
     </div>
@@ -350,7 +461,7 @@
           </div>
           <div class="form-field">
             <label for="settleNote">核销备注</label>
-            <input id="settleNote" type="text" placeholder="例如：银行转账结清" />
+            <input id="settleNote" type="text" placeholder="如：银行转账结清" />
           </div>
         </div>
         <div class="modal-actions">
@@ -372,7 +483,7 @@
         <input type="hidden" id="accountId" />
         <div class="form-field">
           <label for="accountName">账户名称</label>
-          <input id="accountName" type="text" placeholder="如：对公基本户、老板微信" required />
+          <input id="accountName" type="text" placeholder="如：对公基本户、门店微信" required />
         </div>
         <div class="form-grid">
           <div class="form-field">
@@ -386,7 +497,7 @@
             </select>
           </div>
           <div class="form-field">
-            <label for="accountInitial">期初余额 (元)</label>
+            <label for="accountInitial">现有期初余额 (元)</label>
             <input id="accountInitial" type="number" step="0.01" inputmode="decimal" value="0" required />
           </div>
         </div>
@@ -409,7 +520,7 @@
         <input type="hidden" id="contactId" />
         <div class="form-field">
           <label for="contactName">单位/个人名称</label>
-          <input id="contactName" type="text" placeholder="如：华东贸易有限公司" required />
+          <input id="contactName" type="text" placeholder="如：江南糯米原料厂" required />
         </div>
         <div class="form-grid">
           <div class="form-field">
