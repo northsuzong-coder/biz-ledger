@@ -1,4 +1,4 @@
-const CACHE_NAME = 'biz-ledger-v1';
+const CACHE_NAME = 'jinnuoxiang-ledger-v2';
 const ASSETS = [
   './',
   './index.html',
