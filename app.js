@@ -4,9 +4,13 @@
   const STORAGE_KEY = 'biz_ledger_data_v1';
 
   const DEFAULT_CATEGORIES = {
-    income: ['主营业务收入', '货款回笼', '服务费收入', '项目尾款', '利息/返利', '其他收入'],
-    expense: ['采购进货', '员工工资', '房租物业', '水电网络', '办公耗材', '物流快递', '差旅招待', '推广营销', '税费社保', '设备维修', '其他支出']
+    income: ['主营业务收入', '粽子零售', '团购礼盒', '货款回笼', '其他收入'],
+    expense: ['糯米/原料采购', '粽叶/包装采购', '员工工资', '房租物业', '水电燃气', '物流快递', '推广营销', '税费社保', '设备维修', '其他支出']
   };
+
+  const DEFAULT_FLAVORS = [
+    '鲜肉粽', '蛋黄鲜肉粽', '蜜枣粽', '红豆沙粽', '板栗鲜肉粽', '碱水粽', '八宝粽', '梅干菜肉粽'
+  ];
 
   const DEFAULT_ACCOUNTS = [
     { id: 'acc_bank', name: '对公基本户', type: 'bank', initialBalance: 0 },
@@ -53,12 +57,14 @@
 
   function defaultState() {
     return {
-      companyName: '我的企业账本',
+      companyName: '锦糯香',
       accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
       categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      flavors: [...DEFAULT_FLAVORS],
       contacts: [],
       transactions: [],
-      arApItems: []
+      arApItems: [],
+      productionLogs: []
     };
   }
 
@@ -68,12 +74,14 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       return {
-        companyName: parsed.companyName || '我的企业账本',
+        companyName: parsed.companyName && parsed.companyName !== '我的企业账本' ? parsed.companyName : '锦糯香',
         accounts: Array.isArray(parsed.accounts) && parsed.accounts.length ? parsed.accounts : JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
         categories: parsed.categories && parsed.categories.income && parsed.categories.expense ? parsed.categories : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+        flavors: Array.isArray(parsed.flavors) && parsed.flavors.length ? parsed.flavors : [...DEFAULT_FLAVORS],
         contacts: Array.isArray(parsed.contacts) ? parsed.contacts : [],
         transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
-        arApItems: Array.isArray(parsed.arApItems) ? parsed.arApItems : []
+        arApItems: Array.isArray(parsed.arApItems) ? parsed.arApItems : [],
+        productionLogs: Array.isArray(parsed.productionLogs) ? parsed.productionLogs : []
       };
     } catch (e) {
       return defaultState();
@@ -85,10 +93,11 @@
     activeTab: 'dashboard',
     selectedMonth: currentMonthStr(),
     hideAmounts: false,
+    prodTab: 'daily',
     contactTab: 'ar',
     reportMode: 'month',
     entryType: 'expense',
-    editingSource: null // 'tx' or 'arap'
+    editingSource: null
   };
 
   function saveData() {
@@ -114,6 +123,10 @@
       return `¥0.00`;
     }
     return n < 0 ? `-¥${abs}` : `¥${abs}`;
+  }
+
+  function fmtNum(num) {
+    return (Number(num) || 0).toLocaleString('zh-CN');
   }
 
   function fmtMonthCN(ym) {
@@ -168,6 +181,12 @@
     }
   }
 
+  function getAllWorkers() {
+    const set = new Set();
+    data.productionLogs.forEach((p) => { if (p.worker) set.add(p.worker); });
+    return [...set];
+  }
+
   function shiftMonth(ym, delta) {
     const [y, m] = ym.split('-').map(Number);
     const d = new Date(y, m - 1 + delta, 1);
@@ -183,6 +202,7 @@
     updateFilterOptions();
     renderDashboard();
     renderLedger();
+    renderProduction();
     renderContacts();
     renderReports();
     renderSettings();
@@ -190,18 +210,35 @@
 
   function updateFilterOptions() {
     const accFilter = document.getElementById('ledgerAccountFilter');
-    const prevVal = accFilter.value || 'all';
+    const prevAcc = accFilter.value || 'all';
     accFilter.innerHTML = '<option value="all">全部账户</option>' +
       data.accounts.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
-    if ([...accFilter.options].some((o) => o.value === prevVal)) {
-      accFilter.value = prevVal;
-    }
+    if ([...accFilter.options].some((o) => o.value === prevAcc)) accFilter.value = prevAcc;
 
     const dl = document.getElementById('contactsDatalist');
     const names = new Set(data.contacts.map((c) => c.name));
     data.transactions.forEach((t) => { if (t.contact) names.add(t.contact); });
     data.arApItems.forEach((i) => { if (i.contact) names.add(i.contact); });
     dl.innerHTML = [...names].map((n) => `<option value="${escapeHtml(n)}"></option>`).join('');
+
+    // 包粽子筛选器与快捷人员
+    const workers = getAllWorkers();
+    const wFilter = document.getElementById('prodWorkerFilter');
+    const prevW = wFilter.value || 'all';
+    wFilter.innerHTML = '<option value="all">全部人员</option>' +
+      workers.map((w) => `<option value="${escapeHtml(w)}">${escapeHtml(w)}</option>`).join('');
+    if ([...wFilter.options].some((o) => o.value === prevW)) wFilter.value = prevW;
+
+    const fFilter = document.getElementById('prodFlavorFilter');
+    const prevF = fFilter.value || 'all';
+    const allFlavors = new Set(data.flavors);
+    data.productionLogs.forEach((p) => { if (p.flavor) allFlavors.add(p.flavor); });
+    fFilter.innerHTML = '<option value="all">全部口味</option>' +
+      [...allFlavors].map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+    if ([...fFilter.options].some((o) => o.value === prevF)) fFilter.value = prevF;
+
+    document.getElementById('workersDatalist').innerHTML =
+      workers.map((w) => `<option value="${escapeHtml(w)}"></option>`).join('');
   }
 
   function renderDashboard() {
@@ -218,6 +255,12 @@
     document.getElementById('monthIncomeVal').textContent = fmtMoney(mIncome);
     document.getElementById('monthExpenseVal').textContent = fmtMoney(mExpense);
     document.getElementById('monthNetVal').textContent = fmtMoney(mNet, true);
+
+    // 包粽子快捷概览
+    const today = todayStr();
+    const todayQty = data.productionLogs.filter((p) => p.date === today).reduce((s, p) => s + Number(p.quantity), 0);
+    const monthQty = data.productionLogs.filter((p) => (p.date || '').startsWith(ui.selectedMonth)).reduce((s, p) => s + Number(p.quantity), 0);
+    document.getElementById('dashZongziSub').textContent = `今日 ${fmtNum(todayQty)} 个 · 本月累计 ${fmtNum(monthQty)} 个`;
 
     const pendingAr = data.arApItems.filter((i) => i.type === 'ar' && i.status !== 'settled');
     const pendingAp = data.arApItems.filter((i) => i.type === 'ap' && i.status !== 'settled');
@@ -247,7 +290,7 @@
       recentEl.innerHTML = `
         <div class="empty-state">
           <strong>还没有记账记录</strong>
-          点击底部中间「+」开始记录第一笔企业收支，或在设置中载入示例账目。
+          点击底部中间「+」开始记第一笔账，或点右上角齿轮载入示例数据。
         </div>`;
     } else {
       recentEl.innerHTML = recent.map(renderTxRowHtml).join('');
@@ -357,6 +400,149 @@
     }).join('');
   }
 
+  // ==================== 包粽子产量模块 ====================
+
+  function renderProduction() {
+    document.querySelectorAll('[data-prod-tab]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.prodTab === ui.prodTab);
+    });
+
+    const monthLogs = data.productionLogs.filter((p) => (p.date || '').startsWith(ui.selectedMonth));
+    const today = todayStr();
+    const todayQty = data.productionLogs.filter((p) => p.date === today).reduce((s, p) => s + Number(p.quantity), 0);
+    const monthQty = monthLogs.reduce((s, p) => s + Number(p.quantity), 0);
+    const workersSet = new Set(monthLogs.map((p) => p.worker).filter(Boolean));
+    const flavorsSet = new Set(monthLogs.map((p) => p.flavor).filter(Boolean));
+
+    document.getElementById('prodMonthTotal').textContent = `${fmtNum(monthQty)} 个`;
+    document.getElementById('prodTodayTotal').textContent = `${fmtNum(todayQty)} 个`;
+    document.getElementById('prodWorkerCount').textContent = `${workersSet.size} 人`;
+    document.getElementById('prodFlavorCount').textContent = `${flavorsSet.size} 种`;
+
+    const filterRow = document.getElementById('prodFilterRow');
+    filterRow.classList.toggle('hidden', ui.prodTab !== 'daily');
+
+    const container = document.getElementById('productionContent');
+
+    if (ui.prodTab === 'daily') {
+      const wF = document.getElementById('prodWorkerFilter').value;
+      const fF = document.getElementById('prodFlavorFilter').value;
+      const filtered = monthLogs.filter((p) => {
+        if (wF !== 'all' && p.worker !== wF) return false;
+        if (fF !== 'all' && p.flavor !== fF) return false;
+        return true;
+      }).sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')));
+
+      if (!filtered.length) {
+        container.innerHTML = `<div class="card-list"><div class="empty-state"><strong>本月暂无包粽子记录</strong>点击上方「+ 记包粽子」登记每天的数量、口味和包粽人。</div></div>`;
+        return;
+      }
+
+      const groups = {};
+      filtered.forEach((p) => {
+        if (!groups[p.date]) groups[p.date] = [];
+        groups[p.date].push(p);
+      });
+
+      container.innerHTML = Object.keys(groups).sort((a, b) => b.localeCompare(a)).map((date) => {
+        const items = groups[date];
+        const dayTotal = items.reduce((s, p) => s + Number(p.quantity), 0);
+        return `
+          <div class="ledger-day-group">
+            <div class="ledger-day-header">
+              <span>${date}</span>
+              <span>当日合计 ${fmtNum(dayTotal)} 个</span>
+            </div>
+            <div class="card-list">
+              ${items.map((p) => `
+                <div class="tx-item" data-edit-prod="${p.id}">
+                  <div class="tx-left">
+                    <div class="tx-badge badge-income">粽</div>
+                    <div class="tx-info">
+                      <div class="tx-title-row">
+                        <span class="tx-title">${escapeHtml(p.flavor)}</span>
+                        <span class="mini-tag special">${escapeHtml(p.worker)}</span>
+                      </div>
+                      <div class="tx-sub">${escapeHtml(p.note || '点击可编辑或删除')}</div>
+                    </div>
+                  </div>
+                  <div class="tx-right">
+                    <div class="tx-amount amount-income">${fmtNum(p.quantity)} 个</div>
+                    <div class="tx-date-small">${p.date.slice(5)}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    } else if (ui.prodTab === 'byWorker') {
+      if (!monthLogs.length) {
+        container.innerHTML = `<div class="card-list"><div class="empty-state"><strong>本月暂无人员产量统计</strong></div></div>`;
+        return;
+      }
+      const workerMap = {};
+      monthLogs.forEach((p) => {
+        const w = p.worker || '未填姓名';
+        if (!workerMap[w]) workerMap[w] = { total: 0, flavors: {} };
+        workerMap[w].total += Number(p.quantity);
+        workerMap[w].flavors[p.flavor] = (workerMap[w].flavors[p.flavor] || 0) + Number(p.quantity);
+      });
+      const rows = Object.entries(workerMap).sort((a, b) => b[1].total - a[1].total);
+      container.innerHTML = rows.map(([worker, info]) => {
+        const pct = monthQty > 0 ? ((info.total / monthQty) * 100).toFixed(1) : '0.0';
+        const flavorDetail = Object.entries(info.flavors)
+          .sort((a, b) => b[1] - a[1])
+          .map(([f, q]) => `${f} ${fmtNum(q)}个`)
+          .join(' · ');
+        return `
+          <div class="arap-card">
+            <div class="arap-top">
+              <div>
+                <div class="arap-title">${escapeHtml(worker)} <span class="mini-tag">占 ${pct}%</span></div>
+                <div class="arap-meta">${escapeHtml(flavorDetail)}</div>
+              </div>
+              <div class="tx-amount amount-income">${fmtNum(info.total)} 个</div>
+            </div>
+            <div class="arap-progress"><div class="arap-progress-fill" style="width:${pct}%;background:var(--income);"></div></div>
+          </div>
+        `;
+      }).join('');
+    } else {
+      if (!monthLogs.length) {
+        container.innerHTML = `<div class="card-list"><div class="empty-state"><strong>本月暂无口味产量统计</strong></div></div>`;
+        return;
+      }
+      const flavorMap = {};
+      monthLogs.forEach((p) => {
+        const f = p.flavor || '其他口味';
+        if (!flavorMap[f]) flavorMap[f] = { total: 0, workers: {} };
+        flavorMap[f].total += Number(p.quantity);
+        flavorMap[f].workers[p.worker] = (flavorMap[f].workers[p.worker] || 0) + Number(p.quantity);
+      });
+      const rows = Object.entries(flavorMap).sort((a, b) => b[1].total - a[1].total);
+      container.innerHTML = rows.map(([flavor, info]) => {
+        const pct = monthQty > 0 ? ((info.total / monthQty) * 100).toFixed(1) : '0.0';
+        const workerDetail = Object.entries(info.workers)
+          .sort((a, b) => b[1] - a[1])
+          .map(([w, q]) => `${w} ${fmtNum(q)}个`)
+          .join(' · ');
+        return `
+          <div class="arap-card">
+            <div class="arap-top">
+              <div>
+                <div class="arap-title">${escapeHtml(flavor)} <span class="mini-tag">占 ${pct}%</span></div>
+                <div class="arap-meta">${escapeHtml(workerDetail)}</div>
+              </div>
+              <div class="tx-amount" style="color:var(--accent)">${fmtNum(info.total)} 个</div>
+            </div>
+            <div class="arap-progress"><div class="arap-progress-fill" style="width:${pct}%;"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
   function renderContacts() {
     document.querySelectorAll('[data-contact-tab]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.contactTab === ui.contactTab);
@@ -386,7 +572,7 @@
         contentEl.innerHTML = `
           <div class="card-list"><div class="empty-state">
             <strong>暂无记录</strong>
-            点击底部「+」选择「应收」或「应付」即可登记赊账/欠款。
+            点击底部「+」选择「应收」或「应付」即可登记赊账或欠款。
           </div></div>`;
         return;
       }
@@ -431,7 +617,6 @@
         `;
       }).join('');
     } else {
-      // 往来单位名录
       summaryEl.innerHTML = `
         <span>共 ${data.contacts.length} 家客户/供应商</span>
         <button class="btn btn-primary btn-sm" id="addContactInlineBtn">+ 新增单位</button>
@@ -498,19 +683,18 @@
         </div>
         <div class="kpi-box">
           <div class="kpi-label">净结余</div>
-          <div class="kpi-val" style="color:${net >= 0 ? 'var(--primary)' : 'var(--expense)'}">${fmtMoney(net, true)}</div>
+          <div class="kpi-val" style="color:${net >= 0 ? 'var(--text)' : 'var(--expense)'}">${fmtMoney(net, true)}</div>
         </div>
       </div>
     `;
 
-    // 趋势柱状图
     let months = [];
     if (isYear) {
       const y = ui.selectedMonth.slice(0, 4);
       document.getElementById('trendChartTitle').textContent = `${y}年各月收支对比`;
       for (let m = 1; m <= 12; m++) months.push(`${y}-${String(m).padStart(2, '0')}`);
     } else {
-      document.getElementById('trendChartTitle').textContent = `近6个月收支趋势`;
+      document.getElementById('trendChartTitle').textContent = `近 6 个月收支趋势`;
       for (let i = -5; i <= 0; i++) months.push(shiftMonth(ui.selectedMonth, i));
     }
 
@@ -534,33 +718,31 @@
       const expH = Math.round((s.exp / maxVal) * barMaxH);
       return `
         <g>
-          <rect x="${x}" y="${116 - incH}" width="11" height="${incH}" rx="3" fill="#059669" />
-          <rect x="${x + 13}" y="${116 - expH}" width="11" height="${expH}" rx="3" fill="#dc2626" />
-          <text x="${x + 12}" y="136" text-anchor="middle" font-size="10" fill="#64748b">${s.label}</text>
+          <rect x="${x}" y="${116 - incH}" width="11" height="${incH}" rx="4" fill="#1d9a4c" />
+          <rect x="${x + 13}" y="${116 - expH}" width="11" height="${expH}" rx="4" fill="#d70015" />
+          <text x="${x + 12}" y="136" text-anchor="middle" font-size="10" fill="#86868b">${s.label}</text>
         </g>
       `;
     }).join('');
 
     document.getElementById('trendChartContainer').innerHTML = `
       <div style="display:flex;gap:14px;font-size:11px;color:var(--text-secondary);margin-bottom:6px;">
-        <span><i style="display:inline-block;width:8px;height:8px;background:#059669;border-radius:2px;margin-right:4px;"></i>收入</span>
-        <span><i style="display:inline-block;width:8px;height:8px;background:#dc2626;border-radius:2px;margin-right:4px;"></i>支出</span>
+        <span><i style="display:inline-block;width:8px;height:8px;background:#1d9a4c;border-radius:2px;margin-right:4px;"></i>收入</span>
+        <span><i style="display:inline-block;width:8px;height:8px;background:#d70015;border-radius:2px;margin-right:4px;"></i>支出</span>
       </div>
       <svg width="${chartW}" height="${chartH}" viewBox="0 0 ${chartW} ${chartH}">
-        <line x1="6" y1="116" x2="${chartW - 6}" y2="116" stroke="#e2e8f0" stroke-width="1" />
+        <line x1="6" y1="116" x2="${chartW - 6}" y2="116" stroke="rgba(0,0,0,0.08)" stroke-width="1" />
         ${barsSvg}
       </svg>
     `;
 
-    // 分类构成
-    renderBreakdown('expenseBreakdown', expTxs, totalExp, '#dc2626');
-    renderBreakdown('incomeBreakdown', incTxs, totalInc, '#059669');
+    renderBreakdown('expenseBreakdown', expTxs, totalExp, '#d70015');
+    renderBreakdown('incomeBreakdown', incTxs, totalInc, '#1d9a4c');
 
-    // 发票统计
     const invTypes = [
-      { key: 'special', label: '增值税专票', color: '#1d4ed8' },
-      { key: 'normal', label: '增值税普票', color: '#d97706' },
-      { key: 'none', label: '无票记录', color: '#64748b' }
+      { key: 'special', label: '增值税专票', color: '#0071e3' },
+      { key: 'normal', label: '增值税普票', color: '#c96a00' },
+      { key: 'none', label: '无票记录', color: '#86868b' }
     ];
     document.getElementById('invoiceSummaryBox').innerHTML = invTypes.map((it) => {
       const sum = periodTxs.filter((t) => (t.invoiceType || 'none') === it.key).reduce((s, t) => s + Number(t.amount), 0);
@@ -608,10 +790,14 @@
       <div class="settings-row">
         <div>
           <strong>${escapeHtml(a.name)}</strong>
-          <div class="tx-date-small">${ACCOUNT_TYPE_LABELS[a.type] || '账户'} · 余额 ${fmtMoney(balances[a.id] || 0)}</div>
+          <div class="tx-date-small">${ACCOUNT_TYPE_LABELS[a.type] || '账户'} · 当前余额 ${fmtMoney(balances[a.id] || 0)}</div>
         </div>
-        <button class="btn btn-outline btn-sm" data-edit-account="${a.id}">编辑</button>
+        <button class="btn btn-outline btn-sm" data-edit-account="${a.id}">修改余额</button>
       </div>
+    `).join('');
+
+    document.getElementById('settingsFlavorsList').innerHTML = data.flavors.map((f) => `
+      <span class="cat-tag flavor">${escapeHtml(f)} <button data-del-flavor="${escapeHtml(f)}" title="删除">×</button></span>
     `).join('');
 
     const catEl = document.getElementById('settingsCategoriesList');
@@ -650,9 +836,7 @@
     const accOpts = data.accounts.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join('');
     document.getElementById('entryAccount').innerHTML = accOpts;
     document.getElementById('entryToAccount').innerHTML = accOpts;
-    if (data.accounts.length > 1) {
-      document.getElementById('entryToAccount').selectedIndex = 1;
-    }
+    if (data.accounts.length > 1) document.getElementById('entryToAccount').selectedIndex = 1;
   }
 
   function setEntryTypeUI(type) {
@@ -678,7 +862,7 @@
 
   function openNewEntryModal(defaultType = 'expense') {
     ui.editingSource = null;
-    document.getElementById('entryModalTitle').textContent = '记一笔';
+    document.getElementById('entryModalTitle').textContent = '记一笔账';
     document.getElementById('entryId').value = '';
     document.getElementById('entryAmount').value = '';
     document.getElementById('entryDate').value = todayStr();
@@ -692,6 +876,34 @@
     setEntryTypeUI(defaultType);
     openModal('entryModal');
     setTimeout(() => document.getElementById('entryAmount').focus(), 120);
+  }
+
+  function openProductionModal(prodId = null) {
+    const item = prodId ? data.productionLogs.find((p) => p.id === prodId) : null;
+    document.getElementById('prodModalTitle').textContent = item ? '编辑包粽子记录' : '记录包粽子';
+    document.getElementById('prodId').value = item ? item.id : '';
+    document.getElementById('prodQuantity').value = item ? item.quantity : '';
+    document.getElementById('prodDate').value = item ? item.date : todayStr();
+
+    const flavorSel = document.getElementById('prodFlavor');
+    const flavorList = [...data.flavors];
+    if (item && item.flavor && !flavorList.includes(item.flavor)) flavorList.unshift(item.flavor);
+    flavorSel.innerHTML = flavorList.map((f) => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+    if (item && item.flavor) flavorSel.value = item.flavor;
+
+    document.getElementById('prodWorker').value = item ? item.worker : '';
+    document.getElementById('prodNote').value = item ? (item.note || '') : '';
+    document.getElementById('deleteProdBtn').classList.toggle('hidden', !item);
+
+    // 快捷人员标签
+    const workers = getAllWorkers();
+    const chipsEl = document.getElementById('quickWorkersChips');
+    chipsEl.innerHTML = workers.slice(0, 8).map((w) =>
+      `<button type="button" class="quick-chip" data-pick-worker="${escapeHtml(w)}">${escapeHtml(w)}</button>`
+    ).join('');
+
+    openModal('productionModal');
+    if (!item) setTimeout(() => document.getElementById('prodQuantity').focus(), 120);
   }
 
   function openEditTxModal(txId) {
@@ -825,7 +1037,21 @@
 
     const csv = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
     downloadFile(csv, `${data.companyName}-流水明细-${todayStr()}.csv`, 'text/csv;charset=utf-8;');
-    showToast('已导出流水 Excel (CSV)');
+    showToast('已导出流水 Excel');
+  }
+
+  function exportProductionCsv() {
+    if (!data.productionLogs.length) {
+      showToast('暂无包粽子记录可导出');
+      return;
+    }
+    const header = ['日期', '包粽人', '口味', '数量(个)', '备注'];
+    const rows = [...data.productionLogs]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((p) => [p.date, p.worker, p.flavor, p.quantity, p.note || ''].map(csvCell).join(','));
+    const csv = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
+    downloadFile(csv, `${data.companyName}-包粽子产量-${todayStr()}.csv`, 'text/csv;charset=utf-8;');
+    showToast('已导出包粽子 Excel');
   }
 
   function exportArApCsv() {
@@ -853,57 +1079,66 @@
     });
     const csv = '\uFEFF' + [header.join(','), ...rows].join('\r\n');
     downloadFile(csv, `${data.companyName}-应收应付-${todayStr()}.csv`, 'text/csv;charset=utf-8;');
-    showToast('已导出应收应付 (CSV)');
+    showToast('已导出应收应付 Excel');
   }
 
   function loadDemoData() {
     const ym = currentMonthStr();
+    const today = todayStr();
     const prevYm = shiftMonth(ym, -1);
     data = {
-      companyName: '星辰商贸有限公司',
+      companyName: '锦糯香',
       accounts: [
-        { id: 'acc_bank', name: '对公基本户', type: 'bank', initialBalance: 85000 },
-        { id: 'acc_wechat', name: '微信收款', type: 'wechat', initialBalance: 12600 },
-        { id: 'acc_alipay', name: '支付宝', type: 'alipay', initialBalance: 8400 },
-        { id: 'acc_cash', name: '现金备用金', type: 'cash', initialBalance: 3500 }
+        { id: 'acc_bank', name: '对公基本户', type: 'bank', initialBalance: 68000 },
+        { id: 'acc_wechat', name: '微信收款', type: 'wechat', initialBalance: 14500 },
+        { id: 'acc_alipay', name: '支付宝', type: 'alipay', initialBalance: 7200 },
+        { id: 'acc_cash', name: '现金备用金', type: 'cash', initialBalance: 2800 }
       ],
       categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      flavors: [...DEFAULT_FLAVORS],
       contacts: [
-        { id: 'ct_1', name: '华东科技集团', role: 'customer', phone: '13800138001', note: '大客户·月结30天' },
-        { id: 'ct_2', name: '诚达包装材料厂', role: 'supplier', phone: '13900139002', note: '长期供货商' },
-        { id: 'ct_3', name: '启航零售连锁', role: 'customer', phone: '13700137003', note: '常规客户' }
+        { id: 'ct_1', name: '江南糯米原料厂', role: 'supplier', phone: '13800138001', note: '长期糯米供货' },
+        { id: 'ct_2', name: '悦享商超连锁', role: 'customer', phone: '13900139002', note: '月结大客户' },
+        { id: 'ct_3', name: '绿竹粽叶合作社', role: 'supplier', phone: '13700137003', note: '高山粽叶' }
       ],
       transactions: [
-        { id: uid('tx'), type: 'income', amount: 42800, date: `${ym}-03`, category: '主营业务收入', accountId: 'acc_bank', contact: '华东科技集团', invoiceType: 'special', invoiceNo: 'FP-20261201', note: '第一批设备货款', createdAt: '09:00' },
-        { id: uid('tx'), type: 'expense', amount: 15600, date: `${ym}-05`, category: '采购进货', accountId: 'acc_bank', contact: '诚达包装材料厂', invoiceType: 'special', invoiceNo: 'CG-20261205', note: '12月包材采购', createdAt: '10:30' },
-        { id: uid('tx'), type: 'expense', amount: 8500, date: `${ym}-08`, category: '房租物业', accountId: 'acc_bank', contact: '科技园物业', invoiceType: 'normal', invoiceNo: 'WY-1208', note: '办公室12月房租', createdAt: '14:00' },
-        { id: uid('tx'), type: 'income', amount: 12900, date: `${ym}-12`, category: '货款回笼', accountId: 'acc_wechat', contact: '启航零售连锁', invoiceType: 'normal', invoiceNo: 'FP-20261212', note: '门店补货款', createdAt: '16:20' },
-        { id: uid('tx'), type: 'expense', amount: 1850, date: `${ym}-15`, category: '物流快递', accountId: 'acc_alipay', contact: '顺丰速运', invoiceType: 'normal', invoiceNo: '', note: '发货运费', createdAt: '17:00' },
-        { id: uid('tx'), type: 'income', amount: 36500, date: `${prevYm}-18`, category: '主营业务收入', accountId: 'acc_bank', contact: '华东科技集团', invoiceType: 'special', invoiceNo: 'FP-20261118', note: '上月结算款', createdAt: '11:00' },
-        { id: uid('tx'), type: 'expense', amount: 21000, date: `${prevYm}-20`, category: '员工工资', accountId: 'acc_bank', contact: '', invoiceType: 'none', invoiceNo: '', note: '团队薪资发放', createdAt: '15:00' }
+        { id: uid('tx'), type: 'income', amount: 28600, date: `${ym}-05`, category: '团购礼盒', accountId: 'acc_bank', contact: '悦享商超连锁', invoiceType: 'special', invoiceNo: 'FP-1205', note: '企业端午礼盒预付款', createdAt: '09:30' },
+        { id: uid('tx'), type: 'expense', amount: 9200, date: `${ym}-06`, category: '糯米/原料采购', accountId: 'acc_bank', contact: '江南糯米原料厂', invoiceType: 'normal', invoiceNo: 'CG-1206', note: '精选圆糯米2吨', createdAt: '11:00' },
+        { id: uid('tx'), type: 'expense', amount: 3400, date: `${ym}-09`, category: '粽叶/包装采购', accountId: 'acc_wechat', contact: '绿竹粽叶合作社', invoiceType: 'none', invoiceNo: '', note: '干粽叶+真空袋', createdAt: '14:20' },
+        { id: uid('tx'), type: 'income', amount: 6850, date: today, category: '粽子零售', accountId: 'acc_wechat', contact: '', invoiceType: 'none', invoiceNo: '', note: '门店今日零售汇总', createdAt: '18:00' },
+        { id: uid('tx'), type: 'income', amount: 24000, date: `${prevYm}-18`, category: '主营业务收入', accountId: 'acc_bank', contact: '悦享商超连锁', invoiceType: 'special', invoiceNo: 'FP-1118', note: '上月供货结算', createdAt: '10:00' },
+        { id: uid('tx'), type: 'expense', amount: 12500, date: `${prevYm}-25`, category: '员工工资', accountId: 'acc_bank', contact: '', invoiceType: 'none', invoiceNo: '', note: '包粽师傅与店员工资', createdAt: '16:00' }
       ],
       arApItems: [
-        { id: uid('ar'), type: 'ar', amount: 26000, settledAmount: 6000, status: 'pending', date: `${ym}-10`, dueDate: `${ym}-31`, category: '项目尾款', contact: '华东科技集团', invoiceType: 'special', invoiceNo: 'HT-1210', note: '验收后结清尾款' },
-        { id: uid('ap'), type: 'ap', amount: 9800, settledAmount: 0, status: 'pending', date: `${ym}-14`, dueDate: `${ym}-28`, category: '采购进货', contact: '诚达包装材料厂', invoiceType: 'normal', invoiceNo: 'CG-1214', note: '月底统一结算' }
+        { id: uid('ar'), type: 'ar', amount: 16800, settledAmount: 5000, status: 'pending', date: `${ym}-10`, dueDate: `${ym}-31`, category: '团购礼盒', contact: '悦享商超连锁', invoiceType: 'special', invoiceNo: 'HT-1210', note: '尾款验收后结清' },
+        { id: uid('ap'), type: 'ap', amount: 4800, settledAmount: 0, status: 'pending', date: `${ym}-12`, dueDate: `${ym}-28`, category: '糯米/原料采购', contact: '江南糯米原料厂', invoiceType: 'normal', invoiceNo: 'CG-1212', note: '月底统一结账' }
+      ],
+      productionLogs: [
+        { id: uid('pr'), date: today, worker: '张阿姨', flavor: '蛋黄鲜肉粽', quantity: 260, note: '180g礼盒装', createdAt: '11:30' },
+        { id: uid('pr'), date: today, worker: '李阿姨', flavor: '鲜肉粽', quantity: 310, note: '门店热卖款', createdAt: '12:00' },
+        { id: uid('pr'), date: today, worker: '王师傅', flavor: '蜜枣粽', quantity: 220, note: '甜口真空装', createdAt: '15:10' },
+        { id: uid('pr'), date: `${ym}-12`, worker: '张阿姨', flavor: '板栗鲜肉粽', quantity: 240, note: '商超订单', createdAt: '16:00' },
+        { id: uid('pr'), date: `${ym}-12`, worker: '李阿姨', flavor: '红豆沙粽', quantity: 190, note: '', createdAt: '16:30' }
       ]
     };
     ui.selectedMonth = ym;
     saveData();
     renderAll();
-    showToast('已载入示例企业账目');
+    showToast('已载入锦糯香示例数据');
   }
 
   // ==================== 事件绑定 ====================
 
   function bindEvents() {
-    // 底部导航
     document.querySelectorAll('.nav-item').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // 快捷跳转
+    document.getElementById('openSettingsBtn').addEventListener('click', () => switchTab('settings'));
+
     document.querySelectorAll('[data-jump]').forEach((el) => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
         if (el.dataset.subtab) ui.contactTab = el.dataset.subtab;
         switchTab(el.dataset.jump);
         renderContacts();
@@ -911,14 +1146,17 @@
     });
 
     document.getElementById('dashManageAccountsBtn').addEventListener('click', () => switchTab('settings'));
+    document.getElementById('dashAddZongziBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      openProductionModal(null);
+    });
+    document.getElementById('addProductionBtn').addEventListener('click', () => openProductionModal(null));
 
-    // 隐私开关
     document.getElementById('togglePrivacyBtn').addEventListener('click', () => {
       ui.hideAmounts = !ui.hideAmounts;
       renderAll();
     });
 
-    // 月份切换
     document.getElementById('prevMonthBtn').addEventListener('click', () => {
       ui.selectedMonth = shiftMonth(ui.selectedMonth, -1);
       renderAll();
@@ -934,13 +1172,22 @@
       }
     });
 
-    // 流水筛选
     ['ledgerSearch', 'ledgerTypeFilter', 'ledgerAccountFilter', 'ledgerInvoiceFilter'].forEach((id) => {
       document.getElementById(id).addEventListener('input', renderLedger);
       document.getElementById(id).addEventListener('change', renderLedger);
     });
 
-    // 往来分段
+    ['prodWorkerFilter', 'prodFlavorFilter'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', renderProduction);
+    });
+
+    document.querySelectorAll('[data-prod-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        ui.prodTab = btn.dataset.prodTab;
+        renderProduction();
+      });
+    });
+
     document.querySelectorAll('[data-contact-tab]').forEach((btn) => {
       btn.addEventListener('click', () => {
         ui.contactTab = btn.dataset.contactTab;
@@ -948,7 +1195,6 @@
       });
     });
 
-    // 报表分段
     document.querySelectorAll('[data-report-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
         ui.reportMode = btn.dataset.reportMode;
@@ -956,17 +1202,20 @@
       });
     });
 
-    // 记一笔 FAB
-    document.getElementById('openAddModalBtn').addEventListener('click', () => openNewEntryModal('expense'));
+    document.getElementById('openAddModalBtn').addEventListener('click', () => {
+      if (ui.activeTab === 'production') {
+        openProductionModal(null);
+      } else {
+        openNewEntryModal('expense');
+      }
+    });
 
-    // 记一笔类型切换
     document.querySelectorAll('#entryTypeTabs .type-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (!btn.disabled) setEntryTypeUI(btn.dataset.type);
       });
     });
 
-    // 关闭弹窗
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
     });
@@ -976,7 +1225,55 @@
       });
     });
 
-    // 保存记一笔
+    // 保存包粽子记录
+    document.getElementById('productionForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('prodId').value;
+      const quantity = parseInt(document.getElementById('prodQuantity').value, 10);
+      const date = document.getElementById('prodDate').value;
+      const flavor = document.getElementById('prodFlavor').value;
+      const worker = document.getElementById('prodWorker').value.trim();
+      const note = document.getElementById('prodNote').value.trim();
+
+      if (!quantity || quantity <= 0 || !worker) {
+        showToast('请填写正确的数量和包粽人');
+        return;
+      }
+
+      const record = {
+        id: id || uid('pr'),
+        date,
+        worker,
+        flavor,
+        quantity,
+        note,
+        createdAt: new Date().toTimeString().slice(0, 8)
+      };
+
+      if (id) {
+        const idx = data.productionLogs.findIndex((p) => p.id === id);
+        if (idx >= 0) data.productionLogs[idx] = { ...data.productionLogs[idx], ...record };
+      } else {
+        data.productionLogs.push(record);
+      }
+
+      saveData();
+      closeModal('productionModal');
+      renderAll();
+      showToast(id ? '产量记录已更新' : `已记录 ${worker} 包了 ${quantity} 个${flavor}`);
+    });
+
+    document.getElementById('deleteProdBtn').addEventListener('click', () => {
+      const id = document.getElementById('prodId').value;
+      if (!id || !confirm('确定删除这条包粽子记录吗？')) return;
+      data.productionLogs = data.productionLogs.filter((p) => p.id !== id);
+      saveData();
+      closeModal('productionModal');
+      renderAll();
+      showToast('已删除');
+    });
+
+    // 保存账目记录
     document.getElementById('entryForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const id = document.getElementById('entryId').value;
@@ -1070,7 +1367,6 @@
       showToast(id ? '记录已更新' : '记账成功');
     });
 
-    // 删除记录
     document.getElementById('deleteEntryBtn').addEventListener('click', () => {
       const id = document.getElementById('entryId').value;
       if (!id || !confirm('确定删除这条记录吗？')) return;
@@ -1085,7 +1381,6 @@
       showToast('已删除');
     });
 
-    // 核销提交
     document.getElementById('settleForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const itemId = document.getElementById('settleItemId').value;
@@ -1109,13 +1404,12 @@
         item.status = 'settled';
       }
 
-      // 自动生成一笔流水入账
       data.transactions.push({
         id: uid('tx'),
         type: item.type === 'ar' ? 'income' : 'expense',
         amount: amt,
         date,
-        category: item.category || (item.type === 'ar' ? '货款回笼' : '采购进货'),
+        category: item.category || (item.type === 'ar' ? '货款回笼' : '糯米/原料采购'),
         accountId,
         contact: item.contact || '',
         invoiceType: item.invoiceType || 'none',
@@ -1130,10 +1424,19 @@
       showToast('核销成功并已自动入账');
     });
 
-    // 动态列表点击委托
+    // 动态委托
     document.addEventListener('click', (e) => {
       const txEl = e.target.closest('[data-edit-tx]');
       if (txEl) { openEditTxModal(txEl.dataset.editTx); return; }
+
+      const prodEl = e.target.closest('[data-edit-prod]');
+      if (prodEl) { openProductionModal(prodEl.dataset.editProd); return; }
+
+      const pickWorker = e.target.closest('[data-pick-worker]');
+      if (pickWorker) {
+        document.getElementById('prodWorker').value = pickWorker.dataset.pickWorker;
+        return;
+      }
 
       const arapEdit = e.target.closest('[data-edit-arap]');
       if (arapEdit) { openEditArApModal(arapEdit.dataset.editArap); return; }
@@ -1149,14 +1452,21 @@
 
       if (e.target.id === 'addContactInlineBtn') { openContactModal(null); return; }
 
+      const delFlavor = e.target.closest('[data-del-flavor]');
+      if (delFlavor) {
+        if (data.flavors.length <= 1) { showToast('至少保留一种口味'); return; }
+        data.flavors = data.flavors.filter((f) => f !== delFlavor.dataset.delFlavor);
+        saveData();
+        renderSettings();
+        showToast('已删除口味');
+        return;
+      }
+
       const delCat = e.target.closest('[data-del-cat]');
       if (delCat) {
         const type = delCat.dataset.delCat;
         const name = delCat.dataset.catName;
-        if (data.categories[type].length <= 1) {
-          showToast('至少保留一个分类');
-          return;
-        }
+        if (data.categories[type].length <= 1) { showToast('至少保留一个分类'); return; }
         data.categories[type] = data.categories[type].filter((c) => c !== name);
         saveData();
         renderSettings();
@@ -1175,6 +1485,17 @@
     });
 
     document.getElementById('addAccountBtn').addEventListener('click', () => openAccountModal(null));
+
+    document.getElementById('addFlavorBtn').addEventListener('click', () => {
+      const name = prompt('请输入新粽子口味名称（如：黑米紫薯粽、五花肉粽）');
+      if (!name || !name.trim()) return;
+      if (!data.flavors.includes(name.trim())) {
+        data.flavors.push(name.trim());
+        saveData();
+        renderSettings();
+        showToast('已新增口味');
+      }
+    });
 
     document.getElementById('accountForm').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -1242,7 +1563,7 @@
     document.getElementById('addCategoryBtn').addEventListener('click', () => {
       const kind = prompt('输入分类类型：输入 1 代表收入分类，输入 2 代表支出分类', '2');
       if (kind !== '1' && kind !== '2') return;
-      const name = prompt('请输入新分类名称（如：差旅费、咨询收入）');
+      const name = prompt('请输入新分类名称（如：礼盒定制费、冷链运费）');
       if (!name || !name.trim()) return;
       const key = kind === '1' ? 'income' : 'expense';
       if (!data.categories[key].includes(name.trim())) {
@@ -1253,8 +1574,8 @@
       }
     });
 
-    // 导出与备份按钮
     document.getElementById('exportLedgerCsvBtn').addEventListener('click', exportLedgerCsv);
+    document.getElementById('exportProductionCsvBtn').addEventListener('click', exportProductionCsv);
     document.getElementById('exportArApCsvBtn').addEventListener('click', exportArApCsv);
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
       downloadFile(JSON.stringify(data, null, 2), `${data.companyName}-完整备份-${todayStr()}.json`, 'application/json');
@@ -1272,12 +1593,14 @@
           }
           if (!confirm('导入备份将覆盖当前手机上的账目数据，确定继续？')) return;
           data = {
-            companyName: parsed.companyName || '我的企业账本',
+            companyName: parsed.companyName || '锦糯香',
             accounts: parsed.accounts,
             categories: parsed.categories || JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+            flavors: Array.isArray(parsed.flavors) && parsed.flavors.length ? parsed.flavors : [...DEFAULT_FLAVORS],
             contacts: parsed.contacts || [],
             transactions: parsed.transactions || [],
-            arApItems: parsed.arApItems || []
+            arApItems: parsed.arApItems || [],
+            productionLogs: Array.isArray(parsed.productionLogs) ? parsed.productionLogs : []
           };
           saveData();
           renderAll();
@@ -1292,12 +1615,12 @@
     });
 
     document.getElementById('loadDemoDataBtn').addEventListener('click', () => {
-      if (!confirm('载入示例账目会替换当前账本数据，确定继续吗？')) return;
+      if (!confirm('载入锦糯香示例数据会替换当前账本数据，确定继续吗？')) return;
       loadDemoData();
     });
 
     document.getElementById('clearAllDataBtn').addEventListener('click', () => {
-      if (!confirm('确定清空全部账目数据？此操作不可撤销，建议先备份 JSON！')) return;
+      if (!confirm('确定清空全部账目与产量数据？此操作不可撤销，建议先备份 JSON！')) return;
       data = defaultState();
       saveData();
       renderAll();
@@ -1305,7 +1628,6 @@
     });
   }
 
-  // 注册 Service Worker (PWA 离线支持)
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
