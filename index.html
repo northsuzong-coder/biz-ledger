@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>商账通 · 企业记账</title>
+  <meta name="description" content="轻量级小微企业记账本，支持多账户、往来应收应付、发票记录、月度报表与Excel导出" />
+  <meta name="theme-color" content="#1e3a5f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="商账通" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <div class="brand-badge">账</div>
+        <div>
+          <h1 id="companyNameTitle" class="company-title">我的企业账本</h1>
+          <div id="topSubtitle" class="top-subtitle">小微企业经营记账</div>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <button id="togglePrivacyBtn" class="icon-btn" title="显示/隐藏金额" aria-label="显示或隐藏金额">
+          <svg id="eyeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </button>
+        <div class="month-picker-wrap">
+          <button id="prevMonthBtn" class="month-arrow" aria-label="上个月">‹</button>
+          <input id="globalMonthInput" type="month" class="month-input" aria-label="选择月份" />
+          <button id="nextMonthBtn" class="month-arrow" aria-label="下个月">›</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+      <!-- 1. 总览页 -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero-card">
+          <div class="hero-top">
+            <span class="hero-label">资金总余额 (元)</span>
+            <span id="dashboardMonthBadge" class="month-pill">2026年12月</span>
+          </div>
+          <div id="totalBalanceVal" class="hero-amount">¥0.00</div>
+          <div class="hero-metrics">
+            <div class="hero-metric">
+              <span class="metric-label">本月收入</span>
+              <span id="monthIncomeVal" class="metric-value income-light">¥0.00</span>
+            </div>
+            <div class="hero-metric">
+              <span class="metric-label">本月支出</span>
+              <span id="monthExpenseVal" class="metric-value expense-light">¥0.00</span>
+            </div>
+            <div class="hero-metric">
+              <span class="metric-label">本月结余</span>
+              <span id="monthNetVal" class="metric-value">¥0.00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 应收应付快捷提醒 -->
+        <div class="quick-grid">
+          <div class="stat-card ar-card" data-jump="contacts" data-subtab="ar">
+            <div class="stat-card-header">
+              <span class="dot dot-ar"></span>
+              <span>待收款 (应收)</span>
+            </div>
+            <div id="dashPendingAr" class="stat-card-amount">¥0.00</div>
+            <div id="dashPendingArCount" class="stat-card-sub">0 笔待核销</div>
+          </div>
+          <div class="stat-card ap-card" data-jump="contacts" data-subtab="ap">
+            <div class="stat-card-header">
+              <span class="dot dot-ap"></span>
+              <span>待付款 (应付)</span>
+            </div>
+            <div id="dashPendingAp" class="stat-card-amount">¥0.00</div>
+            <div id="dashPendingApCount" class="stat-card-sub">0 笔待核销</div>
+          </div>
+        </div>
+
+        <!-- 账户余额 -->
+        <div class="section-header">
+          <h2>资金账户</h2>
+          <button class="text-btn" id="dashManageAccountsBtn">管理账户</button>
+        </div>
+        <div id="dashboardAccountsList" class="accounts-scroll"></div>
+
+        <!-- 最近流水 -->
+        <div class="section-header">
+          <h2>最近流水</h2>
+          <button class="text-btn" data-jump="ledger">查看全部</button>
+        </div>
+        <div id="dashboardRecentList" class="card-list"></div>
+      </section>
+
+      <!-- 2. 流水页 -->
+      <section id="view-ledger" class="view">
+        <div class="filter-bar">
+          <input id="ledgerSearch" type="search" class="search-input" placeholder="搜索备注、往来单位、分类、发票号..." />
+          <div class="filter-row">
+            <select id="ledgerTypeFilter" class="select-pill" aria-label="筛选类型">
+              <option value="all">全部类型</option>
+              <option value="income">收入</option>
+              <option value="expense">支出</option>
+              <option value="transfer">内部转账</option>
+            </select>
+            <select id="ledgerAccountFilter" class="select-pill" aria-label="筛选账户">
+              <option value="all">全部账户</option>
+            </select>
+            <select id="ledgerInvoiceFilter" class="select-pill" aria-label="筛选发票">
+              <option value="all">全部发票</option>
+              <option value="special">专票</option>
+              <option value="normal">普票</option>
+              <option value="none">无票</option>
+            </select>
+          </div>
+        </div>
+        <div id="ledgerSummaryBar" class="summary-strip"></div>
+        <div id="ledgerList" class="ledger-groups"></div>
+      </section>
+
+      <!-- 3. 往来与应收应付页 -->
+      <section id="view-contacts" class="view">
+        <div class="segment-control">
+          <button class="segment-btn active" data-contact-tab="ar">应收账款</button>
+          <button class="segment-btn" data-contact-tab="ap">应付账款</button>
+          <button class="segment-btn" data-contact-tab="settled">已核销</button>
+          <button class="segment-btn" data-contact-tab="directory">往来单位</button>
+        </div>
+        <div id="contactsSummaryBar" class="summary-strip"></div>
+        <div id="contactsContent"></div>
+      </section>
+
+      <!-- 4. 报表页 -->
+      <section id="view-reports" class="view">
+        <div class="segment-control">
+          <button class="segment-btn active" data-report-mode="month">月度报表</button>
+          <button class="segment-btn" data-report-mode="year">年度报表</button>
+        </div>
+        <div id="reportOverviewCard" class="report-card"></div>
+        <div class="report-card">
+          <div class="report-card-title" id="trendChartTitle">近6个月收支趋势</div>
+          <div id="trendChartContainer" class="chart-box"></div>
+        </div>
+        <div class="report-card">
+          <div class="report-card-title">支出分类构成</div>
+          <div id="expenseBreakdown" class="breakdown-list"></div>
+        </div>
+        <div class="report-card">
+          <div class="report-card-title">收入分类构成</div>
+          <div id="incomeBreakdown" class="breakdown-list"></div>
+        </div>
+        <div class="report-card">
+          <div class="report-card-title">发票统计概览</div>
+          <div id="invoiceSummaryBox" class="invoice-grid"></div>
+        </div>
+      </section>
+
+      <!-- 5. 设置与数据页 -->
+      <section id="view-settings" class="view">
+        <div class="settings-card">
+          <div class="settings-title">企业信息</div>
+          <div class="form-inline">
+            <input id="companyNameInput" type="text" class="text-input" placeholder="输入企业/店铺名称" />
+            <button id="saveCompanyNameBtn" class="btn btn-primary btn-sm">保存</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-header-row">
+            <div class="settings-title">资金账户管理</div>
+            <button id="addAccountBtn" class="btn btn-outline btn-sm">+ 新增账户</button>
+          </div>
+          <div id="settingsAccountsList" class="settings-list"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-header-row">
+            <div class="settings-title">收支分类管理</div>
+            <button id="addCategoryBtn" class="btn btn-outline btn-sm">+ 新增分类</button>
+          </div>
+          <div id="settingsCategoriesList" class="tag-wrap"></div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-title">导出 Excel 与数据备份</div>
+          <p class="settings-desc">所有数据均保存在当前手机浏览器本地，建议定期导出备份或保存 Excel 报表。</p>
+          <div class="action-grid">
+            <button id="exportLedgerCsvBtn" class="btn btn-primary">导出流水 Excel (CSV)</button>
+            <button id="exportArApCsvBtn" class="btn btn-outline">导出应收应付 (CSV)</button>
+            <button id="exportJsonBtn" class="btn btn-outline">备份全部数据 (JSON)</button>
+            <label class="btn btn-outline file-btn">
+              恢复数据 (导入JSON)
+              <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-title">其他操作</div>
+          <div class="action-grid">
+            <button id="loadDemoDataBtn" class="btn btn-outline">载入示例账目体验</button>
+            <button id="clearAllDataBtn" class="btn btn-danger-outline">清空全部数据</button>
+          </div>
+          <div class="pwa-tip">
+            <strong>手机保存到桌面提示：</strong><br />
+            • iPhone Safari：点击底部「分享」图标 →「添加到主屏幕」<br />
+            • 安卓浏览器：点击右上角菜单「⋮」→「添加到主屏幕 / 安装应用」
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部导航 -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" data-tab="dashboard">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+        <span>总览</span>
+      </button>
+      <button class="nav-item" data-tab="ledger">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>流水</span>
+      </button>
+      <div class="nav-fab-slot">
+        <button id="openAddModalBtn" class="nav-fab" aria-label="记一笔">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <button class="nav-item" data-tab="contacts">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>往来</span>
+      </button>
+      <button class="nav-item" data-tab="reports">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>报表</span>
+      </button>
+      <button class="nav-item" data-tab="settings">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>设置</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 记一笔 底部抽屉弹窗 -->
+  <div id="entryModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="entryModalTitle">记一笔</h3>
+        <button class="close-btn" data-close-modal="entryModal">✕</button>
+      </div>
+      <form id="entryForm" class="modal-body">
+        <input type="hidden" id="entryId" />
+        <div class="type-tabs" id="entryTypeTabs">
+          <button type="button" class="type-tab active" data-type="expense">支出</button>
+          <button type="button" class="type-tab" data-type="income">收入</button>
+          <button type="button" class="type-tab" data-type="ar">应收</button>
+          <button type="button" class="type-tab" data-type="ap">应付</button>
+          <button type="button" class="type-tab" data-type="transfer">转账</button>
+        </div>
+
+        <div class="amount-input-box">
+          <span class="currency-sign">¥</span>
+          <input id="entryAmount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required />
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="entryDate">日期</label>
+            <input id="entryDate" type="date" required />
+          </div>
+          <div class="form-field" id="fieldCategory">
+            <label for="entryCategory">分类科目</label>
+            <select id="entryCategory"></select>
+          </div>
+          <div class="form-field" id="fieldAccount">
+            <label for="entryAccount" id="entryAccountLabel">资金账户</label>
+            <select id="entryAccount"></select>
+          </div>
+          <div class="form-field hidden" id="fieldToAccount">
+            <label for="entryToAccount">转入账户</label>
+            <select id="entryToAccount"></select>
+          </div>
+          <div class="form-field" id="fieldContact">
+            <label for="entryContact">往来单位 (客户/供应商)</label>
+            <input id="entryContact" type="text" list="contactsDatalist" placeholder="可选，输入或选择" />
+            <datalist id="contactsDatalist"></datalist>
+          </div>
+          <div class="form-field hidden" id="fieldDueDate">
+            <label for="entryDueDate">预计结清日期</label>
+            <input id="entryDueDate" type="date" />
+          </div>
+          <div class="form-field" id="fieldInvoiceType">
+            <label for="entryInvoiceType">发票类型</label>
+            <select id="entryInvoiceType">
+              <option value="none">无票</option>
+              <option value="normal">增值税普票</option>
+              <option value="special">增值税专票</option>
+            </select>
+          </div>
+          <div class="form-field" id="fieldInvoiceNo">
+            <label for="entryInvoiceNo">发票/凭证号</label>
+            <input id="entryInvoiceNo" type="text" placeholder="可选，如 INV-202601" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="entryNote">备注说明</label>
+          <input id="entryNote" type="text" placeholder="例如：12月货款、办公采购、房租水电..." />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="deleteEntryBtn" class="btn btn-danger-outline hidden">删除</button>
+          <button type="submit" class="btn btn-primary flex-1">保存记录</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 核销应收应付弹窗 -->
+  <div id="settleModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="settleModalTitle">核销收款</h3>
+        <button class="close-btn" data-close-modal="settleModal">✕</button>
+      </div>
+      <form id="settleForm" class="modal-body">
+        <input type="hidden" id="settleItemId" />
+        <div id="settleInfoBox" class="info-banner"></div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="settleAmount">本次核销金额 (元)</label>
+            <input id="settleAmount" type="number" step="0.01" min="0.01" inputmode="decimal" required />
+          </div>
+          <div class="form-field">
+            <label for="settleDate">收/付款日期</label>
+            <input id="settleDate" type="date" required />
+          </div>
+          <div class="form-field">
+            <label for="settleAccount">收/付款账户</label>
+            <select id="settleAccount"></select>
+          </div>
+          <div class="form-field">
+            <label for="settleNote">核销备注</label>
+            <input id="settleNote" type="text" placeholder="例如：银行转账结清" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="settleModal">取消</button>
+          <button type="submit" class="btn btn-primary flex-1">确认核销并入账</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 账户管理弹窗 -->
+  <div id="accountModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="accountModalTitle">新增资金账户</h3>
+        <button class="close-btn" data-close-modal="accountModal">✕</button>
+      </div>
+      <form id="accountForm" class="modal-body">
+        <input type="hidden" id="accountId" />
+        <div class="form-field">
+          <label for="accountName">账户名称</label>
+          <input id="accountName" type="text" placeholder="如：对公基本户、老板微信" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="accountType">账户类型</label>
+            <select id="accountType">
+              <option value="bank">对公银行</option>
+              <option value="wechat">微信</option>
+              <option value="alipay">支付宝</option>
+              <option value="cash">现金</option>
+              <option value="other">其他</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="accountInitial">期初余额 (元)</label>
+            <input id="accountInitial" type="number" step="0.01" inputmode="decimal" value="0" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="deleteAccountBtn" class="btn btn-danger-outline hidden">删除</button>
+          <button type="submit" class="btn btn-primary flex-1">保存账户</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 往来单位弹窗 -->
+  <div id="contactModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="contactModalTitle">新增往来单位</h3>
+        <button class="close-btn" data-close-modal="contactModal">✕</button>
+      </div>
+      <form id="contactForm" class="modal-body">
+        <input type="hidden" id="contactId" />
+        <div class="form-field">
+          <label for="contactName">单位/个人名称</label>
+          <input id="contactName" type="text" placeholder="如：华东贸易有限公司" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="contactRole">身份类型</label>
+            <select id="contactRole">
+              <option value="customer">客户</option>
+              <option value="supplier">供应商</option>
+              <option value="both">客户兼供应商</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="contactPhone">联系电话</label>
+            <input id="contactPhone" type="tel" placeholder="可选" />
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="contactNote">备注（税号/开户行等）</label>
+          <input id="contactNote" type="text" placeholder="可选" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="deleteContactBtn" class="btn btn-danger-outline hidden">删除</button>
+          <button type="submit" class="btn btn-primary flex-1">保存单位</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
