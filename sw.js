@@ -1,11 +1,11 @@
-const CACHE_NAME = 'jinnuoxiang-v3.0';
+const CACHE_NAME = 'jinnuoxiang-v4.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.0',
-  './app.js?v=3.0',
-  './manifest.json?v=3.0',
-  './icon-192.png?v=3.0',
+  './styles.css?v=4.0',
+  './app.js?v=4.0',
+  './manifest.json?v=4.0',
+  './icon-192.png?v=4.0',
   './icon-512.png'
 ];
 

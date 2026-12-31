@@ -8,11 +8,9 @@
     expense: ['糯米/原料采购', '粽叶/包装采购', '员工工资', '房租物业', '水电燃气', '物流快递', '推广营销', '税费社保', '其他支出']
   };
 
-  const DEFAULT_FLAVORS = [
-    '鲜肉粽', '蛋黄鲜肉粽', '蜜枣粽', '红豆沙粽', '板栗鲜肉粽', '碱水粽', '八宝粽', '梅干菜肉粽'
-  ];
-
-  const DEFAULT_WORKERS = ['张阿姨', '李阿姨', '王师傅'];
+  // 口味与包粽人默认完全为空，100% 由用户自己填写
+  const DEFAULT_FLAVORS = [];
+  const DEFAULT_WORKERS = [];
 
   const DEFAULT_ACCOUNTS = [
     { id: 'acc_bank', name: '对公基本户', type: 'bank', initialBalance: 0 },
@@ -57,10 +55,11 @@
   function defaultState() {
     return {
       companyName: '锦糯香',
+      v4ClearedPresets: true,
       accounts: JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
       categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
-      flavors: [...DEFAULT_FLAVORS],
-      workers: [...DEFAULT_WORKERS],
+      flavors: [],
+      workers: [],
       contacts: [],
       transactions: [],
       arApItems: [],
@@ -73,22 +72,33 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return defaultState();
       const p = JSON.parse(raw);
-      const logs = Array.isArray(p.productionLogs) ? p.productionLogs : [];
-      const savedWorkers = Array.isArray(p.workers) && p.workers.length ? p.workers : [...DEFAULT_WORKERS];
-      logs.forEach((item) => {
-        if (item.worker && !savedWorkers.includes(item.worker)) savedWorkers.push(item.worker);
-      });
-      return {
+
+      // v4 一次性自动清除旧版内置的预设口味和张阿姨/李阿姨等预设姓名
+      let flavors = Array.isArray(p.flavors) ? p.flavors : [];
+      let workers = Array.isArray(p.workers) ? p.workers : [];
+      let needSave = false;
+      if (!p.v4ClearedPresets) {
+        flavors = [];
+        workers = [];
+        needSave = true;
+      }
+
+      const loaded = {
         companyName: p.companyName && p.companyName !== '我的企业账本' ? p.companyName : '锦糯香',
+        v4ClearedPresets: true,
         accounts: Array.isArray(p.accounts) && p.accounts.length ? p.accounts : JSON.parse(JSON.stringify(DEFAULT_ACCOUNTS)),
         categories: p.categories && p.categories.income && p.categories.expense ? p.categories : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
-        flavors: Array.isArray(p.flavors) && p.flavors.length ? p.flavors : [...DEFAULT_FLAVORS],
-        workers: savedWorkers,
+        flavors,
+        workers,
         contacts: Array.isArray(p.contacts) ? p.contacts : [],
         transactions: Array.isArray(p.transactions) ? p.transactions : [],
         arApItems: Array.isArray(p.arApItems) ? p.arApItems : [],
-        productionLogs: logs
+        productionLogs: Array.isArray(p.productionLogs) ? p.productionLogs : []
       };
+      if (needSave) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+      }
+      return loaded;
     } catch (_) {
       return defaultState();
     }
@@ -99,14 +109,15 @@
     activeTab: 'dashboard',
     selectedMonth: currentMonthStr(),
     hideAmounts: false,
-    ledgerSub: 'flow',      // 'flow' | 'arap' | 'contacts'
-    txFilter: 'all',        // 'all' | 'income' | 'expense' | 'transfer'
-    arapFilter: 'ar',       // 'ar' | 'ap' | 'settled'
-    prodTab: 'daily',       // 'daily' | 'byWorker' | 'byFlavor'
-    reportMode: 'month',    // 'month' | 'year'
-    sheetMode: 'money',     // 'money' | 'zongzi'
-    entryType: 'expense',   // 'expense' | 'income' | 'ar' | 'ap' | 'transfer'
-    editingSource: null     // null | 'tx' | 'arap'
+    ledgerSub: 'flow',
+    txFilter: 'all',
+    arapFilter: 'ar',
+    prodTab: 'daily',
+    reportMode: 'month',
+    entryType: 'expense',
+    editingSource: null,
+    editingFlavorTags: false,
+    editingWorkerTags: false
   };
 
   function saveData() {
@@ -185,10 +196,16 @@
     }
   }
 
-  function ensureWorkerExists(name) {
+  function rememberFlavor(name) {
     const trimmed = (name || '').trim();
-    if (!trimmed) return;
-    if (!data.workers.includes(trimmed)) {
+    if (trimmed && !data.flavors.includes(trimmed)) {
+      data.flavors.push(trimmed);
+    }
+  }
+
+  function rememberWorker(name) {
+    const trimmed = (name || '').trim();
+    if (trimmed && !data.workers.includes(trimmed)) {
       data.workers.push(trimmed);
     }
   }
@@ -208,14 +225,12 @@
   }
 
   function syncFilterDropdowns() {
-    // 客户/供应商 datalist
     const contactNames = new Set(data.contacts.map((c) => c.name));
     data.transactions.forEach((t) => { if (t.contact) contactNames.add(t.contact); });
     data.arApItems.forEach((i) => { if (i.contact) contactNames.add(i.contact); });
     document.getElementById('contactsDatalist').innerHTML =
       [...contactNames].map((n) => `<option value="${escapeHtml(n)}"></option>`).join('');
 
-    // 包粽子筛选下拉
     const workerSet = new Set(data.workers);
     data.productionLogs.forEach((p) => { if (p.worker) workerSet.add(p.worker); });
     const wSel = document.getElementById('prodWorkerFilter');
@@ -247,14 +262,12 @@
     document.getElementById('monthExpenseVal').textContent = fmtMoney(mExp);
     document.getElementById('monthNetVal').textContent = fmtMoney(mInc - mExp, true);
 
-    // 今日与本月包粽子
     const today = todayStr();
     const todayQty = data.productionLogs.filter((p) => p.date === today).reduce((s, p) => s + Number(p.quantity), 0);
     const monthQty = data.productionLogs.filter((p) => (p.date || '').startsWith(ui.selectedMonth)).reduce((s, p) => s + Number(p.quantity), 0);
     document.getElementById('dashTodayZongzi').innerHTML = `${fmtNum(todayQty)} <small>个</small>`;
     document.getElementById('dashMonthZongzi').textContent = `${Number(ui.selectedMonth.slice(5))}月累计 ${fmtNum(monthQty)} 个`;
 
-    // 未结往来
     const arSum = data.arApItems
       .filter((i) => i.type === 'ar' && i.status !== 'settled')
       .reduce((s, i) => s + Math.max(0, Number(i.amount) - (Number(i.settledAmount) || 0)), 0);
@@ -264,7 +277,6 @@
     document.getElementById('dashPendingAr').textContent = fmtMoney(arSum);
     document.getElementById('dashPendingAp').textContent = fmtMoney(apSum);
 
-    // 2x2 账户网格
     document.getElementById('dashboardAccountsGrid').innerHTML = data.accounts.map((a) => `
       <div class="account-tile" data-edit-account="${a.id}">
         <div class="account-tile-meta">${ACCOUNT_TYPE_LABELS[a.type] || '账户'}</div>
@@ -273,7 +285,6 @@
       </div>
     `).join('');
 
-    // 最近账目
     const recent = [...data.transactions]
       .sort((a, b) => (b.date + (b.createdAt || '')).localeCompare(a.date + (a.createdAt || '')))
       .slice(0, 5);
@@ -283,7 +294,7 @@
       recentBox.innerHTML = `
         <div class="empty-box">
           <strong>还没有账目记录</strong>
-          点底部正中间的「+」即可记第一笔账或包粽子产量
+          点底部正中间的「+」即可记第一笔账
         </div>`;
     } else {
       recentBox.innerHTML = recent.map(renderTxItemHtml).join('');
@@ -333,7 +344,7 @@
     `;
   }
 
-  // ==================== 账本页 (流水 + 应收应付 + 客户) ====================
+  // ==================== 账本页 ====================
 
   function renderLedgerView() {
     document.querySelectorAll('#ledgerSubTabs .seg-item').forEach((b) => {
@@ -547,7 +558,7 @@
         box.innerHTML = `
           <div class="apple-card empty-box">
             <strong>本月还没有包粽子记录</strong>
-            记录每天包了多少个、什么口味、哪个人包的
+            点下方按钮全屏登记数量、口味和包粽人
             <div class="empty-action">
               <button type="button" class="apple-btn apple-btn-blue apple-btn-sm" data-trigger-prod-modal="1">+ 立即记一笔包粽子</button>
             </div>
@@ -580,7 +591,7 @@
                         <span class="row-title">${escapeHtml(p.flavor)}</span>
                         <span class="tag-badge blue">${escapeHtml(p.worker)}</span>
                       </div>
-                      <div class="row-sub">${escapeHtml(p.note || '点击可修改数量或删除')}</div>
+                      <div class="row-sub">${escapeHtml(p.note || '点击可修改或删除')}</div>
                     </div>
                   </div>
                   <div class="row-right">
@@ -670,7 +681,6 @@
     const totalExp = expTxs.reduce((s, t) => s + Number(t.amount), 0);
     const net = totalInc - totalExp;
     const rate = totalInc > 0 ? `${((net / totalInc) * 100).toFixed(1)}%` : '--';
-
     const zongziSum = data.productionLogs.filter((p) => (p.date || '').startsWith(prefix)).reduce((s, p) => s + Number(p.quantity), 0);
 
     document.getElementById('reportProfitCard').innerHTML = `
@@ -800,13 +810,15 @@
       </div>
     `).join('');
 
-    document.getElementById('settingsWorkersList').innerHTML = data.workers.map((w) => `
-      <span class="manage-chip blue">${escapeHtml(w)} <button type="button" data-del-worker="${escapeHtml(w)}" aria-label="删除">×</button></span>
-    `).join('');
+    const wBox = document.getElementById('settingsWorkersList');
+    wBox.innerHTML = data.workers.length
+      ? data.workers.map((w) => `<span class="manage-chip blue">${escapeHtml(w)} <button type="button" data-del-worker="${escapeHtml(w)}" aria-label="删除">×</button></span>`).join('')
+      : `<span class="helper-text" style="margin:0;">暂未添加，记数时输入会自动保存</span>`;
 
-    document.getElementById('settingsFlavorsList').innerHTML = data.flavors.map((f) => `
-      <span class="manage-chip green">${escapeHtml(f)} <button type="button" data-del-flavor="${escapeHtml(f)}" aria-label="删除">×</button></span>
-    `).join('');
+    const fBox = document.getElementById('settingsFlavorsList');
+    fBox.innerHTML = data.flavors.length
+      ? data.flavors.map((f) => `<span class="manage-chip green">${escapeHtml(f)} <button type="button" data-del-flavor="${escapeHtml(f)}" aria-label="删除">×</button></span>`).join('')
+      : `<span class="helper-text" style="margin:0;">暂未添加，记数时输入会自动保存</span>`;
 
     const incChips = data.categories.income.map((c) => `
       <span class="manage-chip green">收·${escapeHtml(c)} <button type="button" data-del-cat="income" data-cat-name="${escapeHtml(c)}">×</button></span>
@@ -838,15 +850,6 @@
     document.getElementById(id).classList.add('hidden');
   }
 
-  function setSheetMode(mode) {
-    ui.sheetMode = mode;
-    document.querySelectorAll('#sheetModeSwitch .seg-item').forEach((b) => {
-      b.classList.toggle('active', b.dataset.sheetMode === mode);
-    });
-    document.getElementById('entryForm').classList.toggle('hidden', mode !== 'money');
-    document.getElementById('productionForm').classList.toggle('hidden', mode !== 'zongzi');
-  }
-
   function populateEntrySelects(type) {
     const list = (type === 'income' || type === 'ar') ? data.categories.income : data.categories.expense;
     document.getElementById('entryCategory').innerHTML = list.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
@@ -865,37 +868,22 @@
 
     const isTr = type === 'transfer';
     const isArAp = type === 'ar' || type === 'ap';
+
     document.getElementById('fieldCategory').classList.toggle('hidden', isTr);
     document.getElementById('fieldAccount').classList.toggle('hidden', isArAp);
     document.getElementById('fieldToAccount').classList.toggle('hidden', !isTr);
-    document.getElementById('fieldContact').classList.toggle('hidden', isTr);
+    // 应收/应付只有「分类科目」1项可见，改为单列占满整行，不留半截空白
+    document.getElementById('rowCatAndAcc').classList.toggle('single-col', isArAp);
+
     document.getElementById('fieldDueDate').classList.toggle('hidden', !isArAp);
-    document.getElementById('fieldInvoiceType').classList.toggle('hidden', isTr);
-    document.getElementById('fieldInvoiceNo').classList.toggle('hidden', isTr);
+    document.getElementById('fieldContact').classList.toggle('hidden', isTr);
+    document.getElementById('rowInvoice').classList.toggle('hidden', isTr);
+
     document.getElementById('entryAccountLabel').textContent = isTr ? '转出账户' : '资金账户';
+    document.getElementById('entryDateLabel').textContent = isArAp ? '登记日期' : '日期';
   }
 
-  function renderZongziFormPills(selectedFlavor, selectedWorker) {
-    const flavors = [...data.flavors];
-    if (selectedFlavor && !flavors.includes(selectedFlavor)) flavors.unshift(selectedFlavor);
-    const activeFlavor = selectedFlavor || flavors[0] || '鲜肉粽';
-    document.getElementById('prodFlavorValue').value = activeFlavor;
-
-    document.getElementById('prodFlavorPills').innerHTML = flavors.map((f) => `
-      <button type="button" class="choice-pill ${f === activeFlavor ? 'selected' : ''}" data-pick-flavor="${escapeHtml(f)}">${escapeHtml(f)}</button>
-    `).join('');
-
-    const workers = [...data.workers];
-    data.productionLogs.forEach((p) => {
-      if (p.worker && !workers.includes(p.worker)) workers.push(p.worker);
-    });
-
-    document.getElementById('prodWorkerPills').innerHTML = workers.map((w) => `
-      <button type="button" class="choice-pill ${w === selectedWorker ? 'selected' : ''}" data-pick-worker="${escapeHtml(w)}">${escapeHtml(w)}</button>
-    `).join('');
-  }
-
-  function resetMoneyForm(defaultType = 'expense') {
+  function openNewMoneyModal(defaultType = 'expense') {
     ui.editingSource = null;
     document.getElementById('entryId').value = '';
     document.getElementById('entryAmount').value = '';
@@ -906,38 +894,71 @@
     document.getElementById('entryInvoiceNo').value = '';
     document.getElementById('entryNote').value = '';
     document.getElementById('deleteEntryBtn').classList.add('hidden');
+    document.getElementById('switchToZongziFullBtn').classList.remove('hidden');
     document.querySelectorAll('#entryTypeTabs .type-pill').forEach((b) => { b.disabled = false; });
     setEntryTypeUI(defaultType);
+    openSheet('moneyModal');
   }
 
-  function resetZongziForm() {
-    document.getElementById('prodId').value = '';
-    document.getElementById('prodQuantity').value = '';
-    document.getElementById('prodDate').value = todayStr();
-    document.getElementById('prodNote').value = '';
-    const defaultWorker = data.workers[0] || '';
-    document.getElementById('prodWorker').value = defaultWorker;
-    document.getElementById('deleteProdBtn').classList.add('hidden');
-    renderZongziFormPills(data.flavors[0], defaultWorker);
+  // ==================== 全屏包粽子记数弹窗（零预设、全由用户自填） ====================
+
+  function renderZongziSavedPills() {
+    const curFlavor = document.getElementById('prodFlavorInput').value.trim();
+    const curWorker = document.getElementById('prodWorker').value.trim();
+
+    // 口味标签（仅当用户自己保存过口味时才显示）
+    const hasFlavors = data.flavors.length > 0;
+    document.getElementById('prodFlavorPillsWrap').classList.toggle('hidden', !hasFlavors);
+    const editFlavorBtn = document.getElementById('toggleEditFlavorTagsBtn');
+    editFlavorBtn.classList.toggle('hidden', !hasFlavors);
+    editFlavorBtn.textContent = ui.editingFlavorTags ? '完成' : '管理标签';
+
+    document.getElementById('prodFlavorPills').innerHTML = data.flavors.map((f) => `
+      <button type="button" class="choice-pill ${!ui.editingFlavorTags && f === curFlavor ? 'selected' : ''}" data-pick-flavor="${escapeHtml(f)}">
+        <span>${escapeHtml(f)}</span>
+        ${ui.editingFlavorTags ? `<span class="pill-del" data-remove-flavor-pill="${escapeHtml(f)}">×</span>` : ''}
+      </button>
+    `).join('');
+
+    // 人员标签（仅当用户自己保存过人员时才显示）
+    const hasWorkers = data.workers.length > 0;
+    document.getElementById('prodWorkerPillsWrap').classList.toggle('hidden', !hasWorkers);
+    const editWorkerBtn = document.getElementById('toggleEditWorkerTagsBtn');
+    editWorkerBtn.classList.toggle('hidden', !hasWorkers);
+    editWorkerBtn.textContent = ui.editingWorkerTags ? '完成' : '管理标签';
+
+    document.getElementById('prodWorkerPills').innerHTML = data.workers.map((w) => `
+      <button type="button" class="choice-pill ${!ui.editingWorkerTags && w === curWorker ? 'selected' : ''}" data-pick-worker="${escapeHtml(w)}">
+        <span>${escapeHtml(w)}</span>
+        ${ui.editingWorkerTags ? `<span class="pill-del" data-remove-worker-pill="${escapeHtml(w)}">×</span>` : ''}
+      </button>
+    `).join('');
   }
 
-  function openQuickRecord(mode = 'money', moneyType = 'expense') {
-    document.querySelectorAll('#sheetModeSwitch .seg-item').forEach((b) => { b.disabled = false; });
-    resetMoneyForm(moneyType);
-    resetZongziForm();
-    setSheetMode(mode);
-    openSheet('recordModal');
+  function openZongziFullscreen(prodId = null) {
+    ui.editingFlavorTags = false;
+    ui.editingWorkerTags = false;
+    const item = prodId ? data.productionLogs.find((p) => p.id === prodId) : null;
+
+    document.getElementById('prodModalTitle').textContent = item ? '修改包粽记录' : '包粽子记数';
+    document.getElementById('switchToMoneyFromFsBtn').classList.toggle('hidden', !!item);
+    document.getElementById('prodId').value = item ? item.id : '';
+    document.getElementById('prodQuantity').value = item ? item.quantity : '';
+    document.getElementById('prodFlavorInput').value = item ? (item.flavor || '') : '';
+    document.getElementById('prodWorker').value = item ? (item.worker || '') : '';
+    document.getElementById('prodDate').value = item ? item.date : todayStr();
+    document.getElementById('prodNote').value = item ? (item.note || '') : '';
+    document.getElementById('deleteProdBtn').classList.toggle('hidden', !item);
+
+    renderZongziSavedPills();
+    openSheet('zongziFullModal');
   }
 
   function openEditTx(txId) {
     const tx = data.transactions.find((t) => t.id === txId);
     if (!tx) return;
     ui.editingSource = 'tx';
-    resetZongziForm();
-    setSheetMode('money');
-    document.querySelectorAll('#sheetModeSwitch .seg-item').forEach((b) => {
-      b.disabled = b.dataset.sheetMode !== 'money';
-    });
+    document.getElementById('switchToZongziFullBtn').classList.add('hidden');
     document.getElementById('entryId').value = tx.id;
     setEntryTypeUI(tx.type);
     document.querySelectorAll('#entryTypeTabs .type-pill').forEach((b) => {
@@ -953,18 +974,14 @@
     document.getElementById('entryInvoiceNo').value = tx.invoiceNo || '';
     document.getElementById('entryNote').value = tx.note || '';
     document.getElementById('deleteEntryBtn').classList.remove('hidden');
-    openSheet('recordModal');
+    openSheet('moneyModal');
   }
 
   function openEditArAp(itemId) {
     const item = data.arApItems.find((i) => i.id === itemId);
     if (!item) return;
     ui.editingSource = 'arap';
-    resetZongziForm();
-    setSheetMode('money');
-    document.querySelectorAll('#sheetModeSwitch .seg-item').forEach((b) => {
-      b.disabled = b.dataset.sheetMode !== 'money';
-    });
+    document.getElementById('switchToZongziFullBtn').classList.add('hidden');
     document.getElementById('entryId').value = item.id;
     setEntryTypeUI(item.type);
     document.querySelectorAll('#entryTypeTabs .type-pill').forEach((b) => {
@@ -979,25 +996,7 @@
     document.getElementById('entryInvoiceNo').value = item.invoiceNo || '';
     document.getElementById('entryNote').value = item.note || '';
     document.getElementById('deleteEntryBtn').classList.remove('hidden');
-    openSheet('recordModal');
-  }
-
-  function openEditProd(prodId) {
-    const item = data.productionLogs.find((p) => p.id === prodId);
-    if (!item) return;
-    resetMoneyForm('expense');
-    setSheetMode('zongzi');
-    document.querySelectorAll('#sheetModeSwitch .seg-item').forEach((b) => {
-      b.disabled = b.dataset.sheetMode !== 'zongzi';
-    });
-    document.getElementById('prodId').value = item.id;
-    document.getElementById('prodQuantity').value = item.quantity;
-    document.getElementById('prodDate').value = item.date;
-    document.getElementById('prodWorker').value = item.worker || '';
-    document.getElementById('prodNote').value = item.note || '';
-    renderZongziFormPills(item.flavor, item.worker);
-    document.getElementById('deleteProdBtn').classList.remove('hidden');
-    openSheet('recordModal');
+    openSheet('moneyModal');
   }
 
   function openSettleSheet(itemId) {
@@ -1041,7 +1040,7 @@
     openSheet('contactModal');
   }
 
-  // ==================== 导出与示例 ====================
+  // ==================== 导出备份 ====================
 
   function downloadBlob(content, filename, mime) {
     const blob = new Blob([content], { type: mime });
@@ -1099,66 +1098,29 @@
     showToast('已导出应收应付 Excel');
   }
 
-  function loadDemoData() {
-    const ym = currentMonthStr();
-    const today = todayStr();
-    const prevYm = shiftMonth(ym, -1);
-    data = {
-      companyName: '锦糯香',
-      accounts: [
-        { id: 'acc_bank', name: '对公基本户', type: 'bank', initialBalance: 68000 },
-        { id: 'acc_wechat', name: '微信收款', type: 'wechat', initialBalance: 14500 },
-        { id: 'acc_alipay', name: '支付宝', type: 'alipay', initialBalance: 7200 },
-        { id: 'acc_cash', name: '现金备用金', type: 'cash', initialBalance: 2800 }
-      ],
-      categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
-      flavors: [...DEFAULT_FLAVORS],
-      workers: ['张阿姨', '李阿姨', '王师傅', '陈大姐'],
-      contacts: [
-        { id: 'ct_1', name: '江南糯米原料厂', role: 'supplier', phone: '13800138001', note: '圆糯米供货' },
-        { id: 'ct_2', name: '悦享商超连锁', role: 'customer', phone: '13900139002', note: '月结30天' },
-        { id: 'ct_3', name: '绿竹粽叶合作社', role: 'supplier', phone: '13700137003', note: '高山粽叶' }
-      ],
-      transactions: [
-        { id: uid('tx'), type: 'income', amount: 28600, date: `${ym}-05`, category: '团购礼盒', accountId: 'acc_bank', contact: '悦享商超连锁', invoiceType: 'special', invoiceNo: 'FP-1205', note: '礼盒订单首付款', createdAt: '09:30' },
-        { id: uid('tx'), type: 'expense', amount: 9200, date: `${ym}-06`, category: '糯米/原料采购', accountId: 'acc_bank', contact: '江南糯米原料厂', invoiceType: 'normal', invoiceNo: 'CG-1206', note: '圆糯米2吨', createdAt: '11:00' },
-        { id: uid('tx'), type: 'expense', amount: 3400, date: `${ym}-09`, category: '粽叶/包装采购', accountId: 'acc_wechat', contact: '绿竹粽叶合作社', invoiceType: 'none', invoiceNo: '', note: '粽叶与真空袋', createdAt: '14:20' },
-        { id: uid('tx'), type: 'income', amount: 6850, date: today, category: '粽子零售', accountId: 'acc_wechat', contact: '', invoiceType: 'none', invoiceNo: '', note: '门店今日零售', createdAt: '18:00' },
-        { id: uid('tx'), type: 'income', amount: 24000, date: `${prevYm}-18`, category: '主营业务收入', accountId: 'acc_bank', contact: '悦享商超连锁', invoiceType: 'special', invoiceNo: 'FP-1118', note: '上月供货结算', createdAt: '10:00' },
-        { id: uid('tx'), type: 'expense', amount: 12500, date: `${prevYm}-25`, category: '员工工资', accountId: 'acc_bank', contact: '', invoiceType: 'none', invoiceNo: '', note: '包粽计件工资发放', createdAt: '16:00' }
-      ],
-      arApItems: [
-        { id: uid('ar'), type: 'ar', amount: 16800, settledAmount: 5000, status: 'pending', date: `${ym}-10`, dueDate: `${ym}-31`, category: '团购礼盒', contact: '悦享商超连锁', invoiceType: 'special', invoiceNo: 'HT-1210', note: '验收后结清尾款' },
-        { id: uid('ap'), type: 'ap', amount: 4800, settledAmount: 0, status: 'pending', date: `${ym}-12`, dueDate: `${ym}-28`, category: '糯米/原料采购', contact: '江南糯米原料厂', invoiceType: 'normal', invoiceNo: 'CG-1212', note: '月底统一结清' }
-      ],
-      productionLogs: [
-        { id: uid('pr'), date: today, worker: '张阿姨', flavor: '蛋黄鲜肉粽', quantity: 260, note: '180g礼盒装', createdAt: '11:30' },
-        { id: uid('pr'), date: today, worker: '李阿姨', flavor: '鲜肉粽', quantity: 310, note: '门店热销', createdAt: '12:00' },
-        { id: uid('pr'), date: today, worker: '王师傅', flavor: '蜜枣粽', quantity: 220, note: '真空装', createdAt: '15:10' },
-        { id: uid('pr'), date: `${ym}-12`, worker: '张阿姨', flavor: '板栗鲜肉粽', quantity: 240, note: '商超订单', createdAt: '16:00' },
-        { id: uid('pr'), date: `${ym}-12`, worker: '陈大姐', flavor: '红豆沙粽', quantity: 190, note: '', createdAt: '16:30' }
-      ]
-    };
-    ui.selectedMonth = ym;
-    saveData();
-    renderAll();
-    showToast('已载入锦糯香示例数据');
-  }
-
   // ==================== 事件绑定 ====================
 
   function bindEvents() {
-    // 底部 4 个对称标签切换
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
     });
 
-    // 正中央「+」按钮：在包粽子页默认打开「记包粽子」，其他页默认打开「记一笔账」
+    // 底部正中央「+」：在包粽子页直接全屏打开包粽子记数，其他页打开记一笔账
     document.getElementById('centerPlusBtn').addEventListener('click', () => {
-      openQuickRecord(ui.activeTab === 'production' ? 'zongzi' : 'money', 'expense');
+      if (ui.activeTab === 'production') openZongziFullscreen(null);
+      else openNewMoneyModal('expense');
     });
 
-    // 顶栏设置与月份控制
+    // 记一笔账 <-> 全屏包粽子记数 互相切换
+    document.getElementById('switchToZongziFullBtn').addEventListener('click', () => {
+      closeSheet('moneyModal');
+      openZongziFullscreen(null);
+    });
+    document.getElementById('switchToMoneyFromFsBtn').addEventListener('click', () => {
+      closeSheet('zongziFullModal');
+      openNewMoneyModal('expense');
+    });
+
     document.getElementById('openSettingsBtn').addEventListener('click', () => switchTab('settings'));
     document.getElementById('prevMonthBtn').addEventListener('click', () => {
       ui.selectedMonth = shiftMonth(ui.selectedMonth, -1);
@@ -1174,21 +1136,22 @@
       showToast(`已回到 ${fmtMonthCN(ui.selectedMonth)}`);
     });
 
-    // 金额隐私切换
     document.getElementById('togglePrivacyBtn').addEventListener('click', () => {
       ui.hideAmounts = !ui.hideAmounts;
       renderAll();
     });
 
-    // 首页 Bento 快捷操作
+    // 首页与包粽子页入口全部直达全屏包粽子记数
     document.getElementById('dashRecordZongziBtn').addEventListener('click', (e) => {
       e.stopPropagation();
-      openQuickRecord('zongzi');
+      openZongziFullscreen(null);
     });
     document.getElementById('bentoZongziCard').addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
       switchTab('production');
     });
+    document.getElementById('openProdRecordBtn').addEventListener('click', () => openZongziFullscreen(null));
+
     document.getElementById('dashGoArApBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       ui.ledgerSub = 'arap';
@@ -1203,10 +1166,7 @@
     });
     document.getElementById('dashManageAccountsBtn').addEventListener('click', () => switchTab('settings'));
 
-    // 包粽子页主按钮
-    document.getElementById('openProdRecordBtn').addEventListener('click', () => openQuickRecord('zongzi'));
-
-    // 账本页子分段与筛选
+    // 账本分段与筛选
     document.querySelectorAll('#ledgerSubTabs .seg-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         ui.ledgerSub = btn.dataset.ledgerSub;
@@ -1227,11 +1187,11 @@
       });
     });
     document.getElementById('addArApQuickBtn').addEventListener('click', () => {
-      openQuickRecord('money', ui.arapFilter === 'ap' ? 'ap' : 'ar');
+      openNewMoneyModal(ui.arapFilter === 'ap' ? 'ap' : 'ar');
     });
     document.getElementById('addContactBtn').addEventListener('click', () => openContactSheet(null));
 
-    // 包粽子页子分段与筛选
+    // 包粽子页分段与筛选
     document.querySelectorAll('#prodSubTabs .seg-item').forEach((btn) => {
       btn.addEventListener('click', () => {
         ui.prodTab = btn.dataset.prodTab;
@@ -1249,13 +1209,6 @@
       });
     });
 
-    // 弹窗顶部模式切换（记一笔账 <-> 记包粽子）
-    document.querySelectorAll('#sheetModeSwitch .seg-item').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        if (!btn.disabled) setSheetMode(btn.dataset.sheetMode);
-      });
-    });
-
     // 账目类型切换
     document.querySelectorAll('#entryTypeTabs .type-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1263,7 +1216,7 @@
       });
     });
 
-    // 包粽子弹窗内快捷加数按钮
+    // 全屏包粽子记数交互
     document.querySelectorAll('[data-add-qty]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const input = document.getElementById('prodQuantity');
@@ -1276,31 +1229,20 @@
       document.getElementById('prodQuantity').focus();
     });
 
-    // 包粽子弹窗内直接新增口味 / 人员
-    document.getElementById('inlineAddFlavorBtn').addEventListener('click', () => {
-      const name = prompt('请输入新粽子口味（如：紫米八宝粽）');
-      if (!name || !name.trim()) return;
-      const trimmed = name.trim();
-      if (!data.flavors.includes(trimmed)) data.flavors.push(trimmed);
-      saveData();
-      renderZongziFormPills(trimmed, document.getElementById('prodWorker').value.trim());
-      renderSettingsView();
+    document.getElementById('prodFlavorInput').addEventListener('input', () => {
+      renderZongziSavedPills();
     });
-    document.getElementById('inlineAddWorkerBtn').addEventListener('click', () => {
-      const name = prompt('请输入包粽人姓名（如：赵阿姨）');
-      if (!name || !name.trim()) return;
-      const trimmed = name.trim();
-      ensureWorkerExists(trimmed);
-      saveData();
-      document.getElementById('prodWorker').value = trimmed;
-      renderZongziFormPills(document.getElementById('prodFlavorValue').value, trimmed);
-      renderSettingsView();
+    document.getElementById('prodWorker').addEventListener('input', () => {
+      renderZongziSavedPills();
     });
-    document.getElementById('prodWorker').addEventListener('input', (e) => {
-      const val = e.target.value.trim();
-      document.querySelectorAll('#prodWorkerPills [data-pick-worker]').forEach((pill) => {
-        pill.classList.toggle('selected', pill.dataset.pickWorker === val);
-      });
+
+    document.getElementById('toggleEditFlavorTagsBtn').addEventListener('click', () => {
+      ui.editingFlavorTags = !ui.editingFlavorTags;
+      renderZongziSavedPills();
+    });
+    document.getElementById('toggleEditWorkerTagsBtn').addEventListener('click', () => {
+      ui.editingWorkerTags = !ui.editingWorkerTags;
+      renderZongziSavedPills();
     });
 
     // 关闭弹窗
@@ -1313,26 +1255,33 @@
       });
     });
 
-    // 提交包粽子表单
+    // 提交全屏包粽子表单
     document.getElementById('productionForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const id = document.getElementById('prodId').value;
       const quantity = parseInt(document.getElementById('prodQuantity').value, 10);
-      const flavor = document.getElementById('prodFlavorValue').value || data.flavors[0] || '鲜肉粽';
+      const flavor = document.getElementById('prodFlavorInput').value.trim();
       const worker = document.getElementById('prodWorker').value.trim();
       const date = document.getElementById('prodDate').value || todayStr();
       const note = document.getElementById('prodNote').value.trim();
 
       if (!quantity || quantity <= 0) {
-        showToast('请填写大于 0 的粽子数量');
+        showToast('请填写大于 0 的数量');
+        return;
+      }
+      if (!flavor) {
+        showToast('请填写粽子口味');
         return;
       }
       if (!worker) {
-        showToast('请选择或填写包粽人姓名');
+        showToast('请填写包粽人姓名');
         return;
       }
 
-      ensureWorkerExists(worker);
+      // 自动记住你自己填写过的口味和姓名，下次可直接点选
+      rememberFlavor(flavor);
+      rememberWorker(worker);
+
       const record = {
         id: id || uid('pr'),
         date,
@@ -1351,7 +1300,7 @@
       }
 
       saveData();
-      closeSheet('recordModal');
+      closeSheet('zongziFullModal');
       renderAll();
       showToast(id ? '包粽记录已修改' : `已记：${worker} · ${flavor} ${quantity}个`);
     });
@@ -1361,7 +1310,7 @@
       if (!id || !confirm('确定删除这条包粽子记录吗？')) return;
       data.productionLogs = data.productionLogs.filter((p) => p.id !== id);
       saveData();
-      closeSheet('recordModal');
+      closeSheet('zongziFullModal');
       renderAll();
       showToast('已删除记录');
     });
@@ -1451,7 +1400,7 @@
       }
 
       saveData();
-      closeSheet('recordModal');
+      closeSheet('moneyModal');
       renderAll();
       showToast(id ? '账目已更新' : '记账成功');
     });
@@ -1462,7 +1411,7 @@
       if (ui.editingSource === 'arap') data.arApItems = data.arApItems.filter((i) => i.id !== id);
       else data.transactions = data.transactions.filter((t) => t.id !== id);
       saveData();
-      closeSheet('recordModal');
+      closeSheet('moneyModal');
       renderAll();
       showToast('已删除');
     });
@@ -1512,25 +1461,43 @@
       if (tabJump) { switchTab(tabJump.dataset.tabJump); return; }
 
       const triggerProd = e.target.closest('[data-trigger-prod-modal]');
-      if (triggerProd) { openQuickRecord('zongzi'); return; }
+      if (triggerProd) { openZongziFullscreen(null); return; }
+
+      const remFlavorPill = e.target.closest('[data-remove-flavor-pill]');
+      if (remFlavorPill) {
+        e.stopPropagation();
+        data.flavors = data.flavors.filter((f) => f !== remFlavorPill.dataset.removeFlavorPill);
+        if (!data.flavors.length) ui.editingFlavorTags = false;
+        saveData();
+        renderZongziSavedPills();
+        renderSettingsView();
+        return;
+      }
+
+      const remWorkerPill = e.target.closest('[data-remove-worker-pill]');
+      if (remWorkerPill) {
+        e.stopPropagation();
+        data.workers = data.workers.filter((w) => w !== remWorkerPill.dataset.removeWorkerPill);
+        if (!data.workers.length) ui.editingWorkerTags = false;
+        saveData();
+        renderZongziSavedPills();
+        renderSettingsView();
+        return;
+      }
 
       const pickFlavor = e.target.closest('[data-pick-flavor]');
       if (pickFlavor) {
-        const val = pickFlavor.dataset.pickFlavor;
-        document.getElementById('prodFlavorValue').value = val;
-        document.querySelectorAll('#prodFlavorPills [data-pick-flavor]').forEach((p) => {
-          p.classList.toggle('selected', p.dataset.pickFlavor === val);
-        });
+        if (ui.editingFlavorTags) return;
+        document.getElementById('prodFlavorInput').value = pickFlavor.dataset.pickFlavor;
+        renderZongziSavedPills();
         return;
       }
 
       const pickWorker = e.target.closest('[data-pick-worker]');
       if (pickWorker) {
-        const val = pickWorker.dataset.pickWorker;
-        document.getElementById('prodWorker').value = val;
-        document.querySelectorAll('#prodWorkerPills [data-pick-worker]').forEach((p) => {
-          p.classList.toggle('selected', p.dataset.pickWorker === val);
-        });
+        if (ui.editingWorkerTags) return;
+        document.getElementById('prodWorker').value = pickWorker.dataset.pickWorker;
+        renderZongziSavedPills();
         return;
       }
 
@@ -1538,7 +1505,7 @@
       if (txEl) { openEditTx(txEl.dataset.editTx); return; }
 
       const prodEl = e.target.closest('[data-edit-prod]');
-      if (prodEl) { openEditProd(prodEl.dataset.editProd); return; }
+      if (prodEl) { openZongziFullscreen(prodEl.dataset.editProd); return; }
 
       const arapEdit = e.target.closest('[data-edit-arap]');
       if (arapEdit) { openEditArAp(arapEdit.dataset.editArap); return; }
@@ -1557,17 +1524,16 @@
         data.workers = data.workers.filter((w) => w !== delWorker.dataset.delWorker);
         saveData();
         renderSettingsView();
-        showToast('已移除常用人员');
+        showToast('已删除人员标签');
         return;
       }
 
       const delFlavor = e.target.closest('[data-del-flavor]');
       if (delFlavor) {
-        if (data.flavors.length <= 1) { showToast('至少保留一种口味'); return; }
         data.flavors = data.flavors.filter((f) => f !== delFlavor.dataset.delFlavor);
         saveData();
         renderSettingsView();
-        showToast('已删除口味');
+        showToast('已删除口味标签');
         return;
       }
 
@@ -1655,18 +1621,18 @@
     });
 
     document.getElementById('addWorkerSettingBtn').addEventListener('click', () => {
-      const name = prompt('请输入包粽人员姓名（如：刘阿姨）');
+      const name = prompt('请输入包粽人员姓名');
       if (!name || !name.trim()) return;
-      ensureWorkerExists(name.trim());
+      rememberWorker(name.trim());
       saveData();
       renderSettingsView();
       showToast('已添加人员');
     });
 
     document.getElementById('addFlavorBtn').addEventListener('click', () => {
-      const name = prompt('请输入新粽子口味（如：乌米肉粽）');
+      const name = prompt('请输入粽子口味名称');
       if (!name || !name.trim()) return;
-      if (!data.flavors.includes(name.trim())) data.flavors.push(name.trim());
+      rememberFlavor(name.trim());
       saveData();
       renderSettingsView();
       showToast('已添加口味');
@@ -1702,10 +1668,11 @@
           if (!confirm('导入备份将覆盖当前本机数据，确定继续吗？')) return;
           data = {
             companyName: p.companyName || '锦糯香',
+            v4ClearedPresets: true,
             accounts: p.accounts,
             categories: p.categories || JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
-            flavors: Array.isArray(p.flavors) && p.flavors.length ? p.flavors : [...DEFAULT_FLAVORS],
-            workers: Array.isArray(p.workers) && p.workers.length ? p.workers : [...DEFAULT_WORKERS],
+            flavors: Array.isArray(p.flavors) ? p.flavors : [],
+            workers: Array.isArray(p.workers) ? p.workers : [],
             contacts: p.contacts || [],
             transactions: p.transactions || [],
             arApItems: p.arApItems || [],
@@ -1723,9 +1690,13 @@
       reader.readAsText(file);
     });
 
-    document.getElementById('loadDemoDataBtn').addEventListener('click', () => {
-      if (!confirm('载入示例数据将覆盖当前数据，确定继续吗？')) return;
-      loadDemoData();
+    document.getElementById('clearZongziTagsBtn').addEventListener('click', () => {
+      if (!confirm('确定清空已保存的所有口味与人员快捷标签吗？（已记好的产量明细不会受影响）')) return;
+      data.flavors = [];
+      data.workers = [];
+      saveData();
+      renderAll();
+      showToast('已清空口味与人员标签');
     });
 
     document.getElementById('clearAllDataBtn').addEventListener('click', () => {
@@ -1737,10 +1708,9 @@
     });
   }
 
-  // 注册并主动检查更新 Service Worker
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js?v=3.0').then((reg) => {
+      navigator.serviceWorker.register('./sw.js?v=4.0').then((reg) => {
         reg.update().catch(() => {});
       }).catch(() => {});
     });

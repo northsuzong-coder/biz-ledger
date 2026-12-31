@@ -10,17 +10,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="锦糯香" />
   <meta name="format-detection" content="telephone=no" />
-  <link rel="manifest" href="./manifest.json?v=3.0" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=3.0" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=3.0" />
-  <link rel="stylesheet" href="./styles.css?v=3.0" />
+  <link rel="manifest" href="./manifest.json?v=4.0" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=4.0" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=4.0" />
+  <link rel="stylesheet" href="./styles.css?v=4.0" />
 </head>
 <body>
   <div id="app" class="app-shell">
     <!-- 极简苹果毛玻璃顶栏 -->
     <header class="top-bar">
       <div class="brand-area" data-tab-jump="dashboard">
-        <img src="./icon-192.png?v=3.0" alt="锦糯香" width="30" height="30" class="brand-logo" />
+        <img src="./icon-192.png?v=4.0" alt="锦糯香" width="30" height="30" class="brand-logo" />
         <span id="companyNameTitle" class="company-title">锦糯香</span>
       </div>
       <div class="top-actions">
@@ -39,7 +39,6 @@
     <main class="main-content">
       <!-- 1. 总览 (Dashboard) -->
       <section id="view-dashboard" class="view active">
-        <!-- 主资金卡片 -->
         <div class="apple-card hero-card">
           <div class="hero-header">
             <div class="hero-label-wrap">
@@ -105,7 +104,7 @@
         </div>
         <div id="dashboardAccountsGrid" class="accounts-grid"></div>
 
-        <!-- 最近流水 -->
+        <!-- 最近账目 -->
         <div class="section-bar">
           <h2 class="section-heading">最近账目</h2>
           <button type="button" class="link-btn" data-tab-jump="ledger">查看全部</button>
@@ -121,7 +120,6 @@
           <button type="button" class="seg-item" data-ledger-sub="contacts">往来客户</button>
         </div>
 
-        <!-- 2A. 收支流水 -->
         <div id="ledgerPaneFlow">
           <div class="apple-card filter-card">
             <input id="ledgerSearch" type="search" class="apple-search" placeholder="搜索分类、备注、客户、发票号..." />
@@ -136,7 +134,6 @@
           <div id="ledgerGroupsContainer"></div>
         </div>
 
-        <!-- 2B. 应收应付 -->
         <div id="ledgerPaneArAp" class="hidden">
           <div class="toolbar-between">
             <div class="pill-row" id="arapFilterPills">
@@ -150,7 +147,6 @@
           <div id="arapListContainer"></div>
         </div>
 
-        <!-- 2C. 往来客户 -->
         <div id="ledgerPaneContacts" class="hidden">
           <div class="summary-bar">
             <span id="contactsCountText">共 0 家往来单位</span>
@@ -162,7 +158,6 @@
 
       <!-- 3. 包粽子 (Production) -->
       <section id="view-production" class="view">
-        <!-- 产量总览与超大记数入口 -->
         <div class="apple-card hero-card">
           <div class="hero-header">
             <span class="card-eyebrow">今日包粽子产量</span>
@@ -264,17 +259,19 @@
 
         <div class="apple-card section-card">
           <div class="card-title-row">
-            <span class="card-title" style="margin-bottom:0;">常用包粽人员</span>
-            <button type="button" id="addWorkerSettingBtn" class="link-btn">+ 新增人员</button>
+            <span class="card-title" style="margin-bottom:0;">已保存的包粽人员</span>
+            <button type="button" id="addWorkerSettingBtn" class="link-btn">+ 添加人员</button>
           </div>
+          <p class="helper-text">记数时填写过的人员会自动保存在这里，可随时增删。</p>
           <div id="settingsWorkersList" class="chip-cloud"></div>
         </div>
 
         <div class="apple-card section-card">
           <div class="card-title-row">
-            <span class="card-title" style="margin-bottom:0;">粽子口味管理</span>
-            <button type="button" id="addFlavorBtn" class="link-btn">+ 新增口味</button>
+            <span class="card-title" style="margin-bottom:0;">已保存的粽子口味</span>
+            <button type="button" id="addFlavorBtn" class="link-btn">+ 添加口味</button>
           </div>
+          <p class="helper-text">记数时填写过的口味会自动保存在这里，可随时增删。</p>
           <div id="settingsFlavorsList" class="chip-cloud"></div>
         </div>
 
@@ -302,16 +299,16 @@
         </div>
 
         <div class="apple-card section-card">
-          <div class="card-title">示例与重置</div>
+          <div class="card-title">清空重置</div>
           <div class="two-col-btns">
-            <button type="button" id="loadDemoDataBtn" class="apple-btn apple-btn-gray">载入锦糯香示例</button>
+            <button type="button" id="clearZongziTagsBtn" class="apple-btn apple-btn-gray">清空口味与人员标签</button>
             <button type="button" id="clearAllDataBtn" class="apple-btn apple-btn-red">清空全部数据</button>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- 严格对称 5 等分底部毛玻璃导航栏（左2 + 正中加号 + 右2） -->
+    <!-- 严格对称 5 等分底部毛玻璃导航栏 -->
     <nav class="bottom-tabbar" aria-label="主导航">
       <button type="button" class="tab-btn active" data-tab="dashboard">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
@@ -341,18 +338,17 @@
     </nav>
   </div>
 
-  <!-- 统一快捷记录弹窗（可在「记账目」与「记包粽子」之间一键切换） -->
-  <div id="recordModal" class="sheet-backdrop hidden">
+  <!-- 1. 记一笔账 弹窗（日期独立整行，转账双账户同排，绝不挤压重叠） -->
+  <div id="moneyModal" class="sheet-backdrop hidden">
     <div class="sheet-panel">
       <div class="sheet-header">
-        <div class="segmented sheet-mode-seg" id="sheetModeSwitch">
-          <button type="button" class="seg-item active" data-sheet-mode="money">记一笔账</button>
-          <button type="button" class="seg-item" data-sheet-mode="zongzi">记包粽子</button>
+        <div class="segmented sheet-mode-seg">
+          <button type="button" class="seg-item active">记一笔账</button>
+          <button type="button" class="seg-item" id="switchToZongziFullBtn">记包粽子</button>
         </div>
-        <button type="button" class="sheet-close" data-close-sheet="recordModal" aria-label="关闭">✕</button>
+        <button type="button" class="sheet-close" data-close-sheet="moneyModal" aria-label="关闭">✕</button>
       </div>
 
-      <!-- 模式 A：记一笔账 -->
       <form id="entryForm" class="sheet-body">
         <input type="hidden" id="entryId" />
         <div class="type-seg" id="entryTypeTabs">
@@ -368,11 +364,8 @@
           <input id="entryAmount" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0.00" required />
         </div>
 
-        <div class="two-col">
-          <div class="field-box">
-            <label for="entryDate">日期</label>
-            <input id="entryDate" type="date" class="apple-input" required />
-          </div>
+        <!-- 分类 + 账户（支出/收入时双列同排；应收/应付时仅显示分类；转账时双账户同排） -->
+        <div id="rowCatAndAcc" class="two-col">
           <div class="field-box" id="fieldCategory">
             <label for="entryCategory">分类科目</label>
             <select id="entryCategory" class="apple-select"></select>
@@ -385,16 +378,30 @@
             <label for="entryToAccount">转入账户</label>
             <select id="entryToAccount" class="apple-select"></select>
           </div>
-          <div class="field-box" id="fieldContact">
-            <label for="entryContact">客户 / 供应商</label>
-            <input id="entryContact" type="text" class="apple-input" list="contactsDatalist" placeholder="可选" />
-            <datalist id="contactsDatalist"></datalist>
-          </div>
-          <div class="field-box hidden" id="fieldDueDate">
-            <label for="entryDueDate">预计结清日</label>
-            <input id="entryDueDate" type="date" class="apple-input" />
-          </div>
-          <div class="field-box" id="fieldInvoiceType">
+        </div>
+
+        <!-- 日期：永远独立整行，彻底杜绝 iPhone 日期框挤压重叠 -->
+        <div class="field-box">
+          <label for="entryDate" id="entryDateLabel">日期</label>
+          <input id="entryDate" type="date" class="apple-input" required />
+        </div>
+
+        <!-- 预计结清日（仅应收/应付显示，同样独立整行） -->
+        <div class="field-box hidden" id="fieldDueDate">
+          <label for="entryDueDate">预计结清日期（可选）</label>
+          <input id="entryDueDate" type="date" class="apple-input" />
+        </div>
+
+        <!-- 客户/供应商（独立整行） -->
+        <div class="field-box" id="fieldContact">
+          <label for="entryContact">客户 / 供应商（可选）</label>
+          <input id="entryContact" type="text" class="apple-input" list="contactsDatalist" placeholder="输入客户或供应商名称" />
+          <datalist id="contactsDatalist"></datalist>
+        </div>
+
+        <!-- 发票类型 + 发票号（双列同高） -->
+        <div class="two-col" id="rowInvoice">
+          <div class="field-box">
             <label for="entryInvoiceType">发票类型</label>
             <select id="entryInvoiceType" class="apple-select">
               <option value="none">无票</option>
@@ -402,14 +409,15 @@
               <option value="special">增值税专票</option>
             </select>
           </div>
-          <div class="field-box" id="fieldInvoiceNo">
+          <div class="field-box">
             <label for="entryInvoiceNo">发票/凭证号</label>
             <input id="entryInvoiceNo" type="text" class="apple-input" placeholder="可选" />
           </div>
         </div>
 
+        <!-- 备注（独立整行） -->
         <div class="field-box">
-          <label for="entryNote">备注</label>
+          <label for="entryNote">备注（可选）</label>
           <input id="entryNote" type="text" class="apple-input" placeholder="如：糯米采购、端午礼盒定金..." />
         </div>
 
@@ -418,15 +426,25 @@
           <button type="submit" class="apple-btn apple-btn-blue flex-1">保存账目</button>
         </div>
       </form>
+    </div>
+  </div>
 
-      <!-- 模式 B：记包粽子（点选式，极速顺手） -->
-      <form id="productionForm" class="sheet-body hidden">
+  <!-- 2. 包粽子记数 独立全屏页面（100% 全屏、无预设标签、全由自己填写） -->
+  <div id="zongziFullModal" class="fullscreen-page hidden">
+    <header class="fs-topbar">
+      <button type="button" class="fs-back-btn" data-close-sheet="zongziFullModal">‹ 返回</button>
+      <h3 id="prodModalTitle" class="fs-title">包粽子记数</h3>
+      <button type="button" id="switchToMoneyFromFsBtn" class="fs-link-btn">记账目</button>
+    </header>
+
+    <form id="productionForm" class="fs-form">
+      <div class="fs-scroll-body">
         <input type="hidden" id="prodId" />
 
-        <!-- 1. 数量输入 + 快捷加数按钮 -->
-        <div class="field-box">
-          <label for="prodQuantity">包粽子数量（个）</label>
-          <div class="big-input-wrap" style="margin-bottom:8px;">
+        <!-- 卡片 1：数量 -->
+        <div class="apple-card fs-card">
+          <label for="prodQuantity" class="fs-section-label">包粽子数量（个）</label>
+          <div class="big-input-wrap" style="margin-bottom:10px;">
             <input id="prodQuantity" type="number" step="1" min="1" inputmode="numeric" placeholder="0" required />
             <span class="big-suffix">个</span>
           </div>
@@ -439,46 +457,53 @@
           </div>
         </div>
 
-        <!-- 2. 点选口味 -->
-        <div class="field-box">
-          <div class="label-between">
-            <label>选择口味（点选）</label>
-            <button type="button" id="inlineAddFlavorBtn" class="link-btn" style="font-size:12px;">+ 新口味</button>
+        <!-- 卡片 2：口味（全由自己填写，填过自动记住方便下次点选） -->
+        <div class="apple-card fs-card">
+          <div class="label-between" style="margin-bottom:8px;">
+            <label for="prodFlavorInput" class="fs-section-label" style="margin-bottom:0;">粽子口味</label>
+            <button type="button" id="toggleEditFlavorTagsBtn" class="link-btn hidden" style="font-size:12px;">管理标签</button>
           </div>
-          <input type="hidden" id="prodFlavorValue" />
-          <div id="prodFlavorPills" class="selectable-pills"></div>
+          <input id="prodFlavorInput" type="text" class="apple-input" placeholder="请输入口味（如：大肉粽、豆沙粽）" required />
+          <div id="prodFlavorPillsWrap" class="saved-tags-area hidden">
+            <div class="saved-tags-hint">点选你填过的口味：</div>
+            <div id="prodFlavorPills" class="selectable-pills"></div>
+          </div>
         </div>
 
-        <!-- 3. 点选或输入包粽人 -->
-        <div class="field-box">
-          <div class="label-between">
-            <label for="prodWorker">谁包的（点选常用人员或直接输入）</label>
-            <button type="button" id="inlineAddWorkerBtn" class="link-btn" style="font-size:12px;">+ 新人员</button>
+        <!-- 卡片 3：谁包的（全由自己填写，填过自动记住方便下次点选） -->
+        <div class="apple-card fs-card">
+          <div class="label-between" style="margin-bottom:8px;">
+            <label for="prodWorker" class="fs-section-label" style="margin-bottom:0;">谁包的</label>
+            <button type="button" id="toggleEditWorkerTagsBtn" class="link-btn hidden" style="font-size:12px;">管理标签</button>
           </div>
-          <div id="prodWorkerPills" class="selectable-pills" style="margin-bottom:8px;"></div>
-          <input id="prodWorker" type="text" class="apple-input" placeholder="输入包粽人姓名，如：张阿姨" required />
+          <input id="prodWorker" type="text" class="apple-input" placeholder="请输入包粽人姓名" required />
+          <div id="prodWorkerPillsWrap" class="saved-tags-area hidden">
+            <div class="saved-tags-hint">点选你填过的人员：</div>
+            <div id="prodWorkerPills" class="selectable-pills"></div>
+          </div>
         </div>
 
-        <div class="two-col">
+        <!-- 卡片 4：日期与备注（各自独立整行，绝不重叠） -->
+        <div class="apple-card fs-card">
           <div class="field-box">
             <label for="prodDate">日期</label>
             <input id="prodDate" type="date" class="apple-input" required />
           </div>
-          <div class="field-box">
+          <div class="field-box" style="margin-bottom:0;">
             <label for="prodNote">备注（可选）</label>
-            <input id="prodNote" type="text" class="apple-input" placeholder="如：180g大粽、礼盒" />
+            <input id="prodNote" type="text" class="apple-input" placeholder="选填，如规格、克重、批次等" />
           </div>
         </div>
+      </div>
 
-        <div class="sheet-footer">
-          <button type="button" id="deleteProdBtn" class="apple-btn apple-btn-red hidden">删除</button>
-          <button type="submit" class="apple-btn apple-btn-blue flex-1">保存包粽记录</button>
-        </div>
-      </form>
-    </div>
+      <div class="fs-bottom-bar">
+        <button type="button" id="deleteProdBtn" class="apple-btn apple-btn-red hidden">删除</button>
+        <button type="submit" class="apple-btn apple-btn-blue flex-1" style="height:48px;font-size:15px;">保存包粽记录</button>
+      </div>
+    </form>
   </div>
 
-  <!-- 核销应收应付弹窗 -->
+  <!-- 3. 核销应收应付弹窗（日期独立整行） -->
   <div id="settleModal" class="sheet-backdrop hidden">
     <div class="sheet-panel">
       <div class="sheet-header">
@@ -494,17 +519,17 @@
             <input id="settleAmount" type="number" step="0.01" min="0.01" inputmode="decimal" class="apple-input" required />
           </div>
           <div class="field-box">
-            <label for="settleDate">收/付款日期</label>
-            <input id="settleDate" type="date" class="apple-input" required />
-          </div>
-          <div class="field-box">
             <label for="settleAccount">入账/扣款账户</label>
             <select id="settleAccount" class="apple-select"></select>
           </div>
-          <div class="field-box">
-            <label for="settleNote">备注</label>
-            <input id="settleNote" type="text" class="apple-input" placeholder="如：银行转账结清" />
-          </div>
+        </div>
+        <div class="field-box">
+          <label for="settleDate">收/付款日期</label>
+          <input id="settleDate" type="date" class="apple-input" required />
+        </div>
+        <div class="field-box">
+          <label for="settleNote">备注（可选）</label>
+          <input id="settleNote" type="text" class="apple-input" placeholder="如：银行转账结清" />
         </div>
         <div class="sheet-footer">
           <button type="button" class="apple-btn apple-btn-gray" data-close-sheet="settleModal">取消</button>
@@ -514,7 +539,7 @@
     </div>
   </div>
 
-  <!-- 账户编辑弹窗 -->
+  <!-- 4. 账户编辑弹窗 -->
   <div id="accountModal" class="sheet-backdrop hidden">
     <div class="sheet-panel">
       <div class="sheet-header">
@@ -551,7 +576,7 @@
     </div>
   </div>
 
-  <!-- 往来单位弹窗 -->
+  <!-- 5. 往来单位弹窗 -->
   <div id="contactModal" class="sheet-backdrop hidden">
     <div class="sheet-panel">
       <div class="sheet-header">
@@ -592,6 +617,6 @@
 
   <div id="toast" class="apple-toast hidden"></div>
 
-  <script src="./app.js?v=3.0"></script>
+  <script src="./app.js?v=4.0"></script>
 </body>
 </html>
